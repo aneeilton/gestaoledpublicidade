@@ -296,6 +296,20 @@ label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-w
 .modalacts{display:flex;gap:9px;margin-top:20px}
 .modalacts .ghost{flex:1;padding:13px}
 .modalacts .primary{flex:1.5}
+.parcresumo{background:var(--surface-2);border-radius:10px;padding:11px 13px;margin-bottom:14px;
+  display:flex;flex-direction:column;gap:3px}
+.parcresumo b{font-size:13.5px;font-weight:600}
+.parcresumo span{font-size:12px;color:var(--muted)}
+.parcresumo span.alerta{color:var(--warn);font-weight:500}
+.parcelas{display:flex;gap:6px;flex-wrap:wrap}
+.parcbt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:var(--surface);
+  border:1px solid var(--border);color:var(--muted);padding:8px 12px;border-radius:10px;min-width:92px}
+.parcbt b{font-size:13px;font-weight:600}
+.parcbt span{font-size:11.5px;opacity:.85;font-variant-numeric:tabular-nums}
+.parcbt.atraso{border-color:var(--bad);color:var(--bad)}
+.parcbt.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.parcbt.on.atraso{background:var(--bad);border-color:var(--bad)}
+.parcres{font-size:11.5px;color:var(--muted-2);margin-top:6px}
 .seg{display:flex;gap:6px}
 .segb{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:11px;
   border-radius:var(--r-sm);font-size:13.5px;font-weight:550}
@@ -826,6 +840,40 @@ function modal(titulo, campos, aoConfirmar, rotulo) {
         seg.appendChild(b);
       });
       f.appendChild(seg); form.appendChild(f); c._get = () => c.valor;
+      return;
+    }
+    if (c.tipo === 'parcelas') {
+      const f = el('div', 'f');
+      f.appendChild(el('label', '', c.rot));
+      const cx = el('div', 'parcelas');
+      const sel = new Set(c.valor || []);
+      const pinta = () => {
+        [...cx.children].forEach(b => b.classList.toggle('on', sel.has(b.dataset.ref)));
+        if (c.soma) {
+          const alvo = campos.find(x => x.id === c.soma);
+          if (alvo && alvo._el) {
+            const t = [...sel].reduce((s2, r) => s2 + (c.precos[r] || 0), 0);
+            alvo._el.value = fmtMoedaEdit(t);
+          }
+        }
+        const res = f.querySelector('.parcres');
+        if (res) res.textContent = sel.size
+          ? sel.size + (sel.size === 1 ? ' mês selecionado' : ' meses selecionados')
+          : 'Nenhum mês selecionado';
+      };
+      c.opcoes.forEach(([ref, rot, atrasado]) => {
+        const b = el('button', 'parcbt' + (atrasado ? ' atraso' : ''));
+        b.dataset.ref = ref;
+        b.appendChild(el('b', '', rot));
+        b.appendChild(el('span', '', money(c.precos[ref] || 0)));
+        b.onclick = () => { sel.has(ref) ? sel.delete(ref) : sel.add(ref); pinta(); };
+        cx.appendChild(b);
+      });
+      f.appendChild(cx);
+      f.appendChild(el('div', 'parcres', ''));
+      form.appendChild(f);
+      c._get = () => [...sel];
+      setTimeout(pinta, 0);
       return;
     }
     if (c.tipo === 'check') {
@@ -1420,22 +1468,76 @@ async function marcar(id, tipo) {
     return;
   }
   const ev = { id: uid(), cli: id, tipo, data: hojeIso, nota: '' };
-  if (tipo === 'pagamento') {
-    modal(`Pagamento — ${c.empresa}`, [
-      { id: 'valor', rot: 'Valor recebido (ref. ' + mesNome(mesRef) + ')', mask: 'moeda', valor: fmtMoedaEdit(c.valor) },
-      { id: 'data', tipo: 'data', rot: 'Data em que o cliente pagou', valor: dataPadrao(mesRef) },
-      { id: 'nota', rot: 'Observação (opcional)', valor: '' }
-    ], async v => {
-      DB.eventos.push({
-        id: uid(), cli: id, tipo: 'pagamento', data: v.data || dataPadrao(mesRef), ref: mesRef,
-        valor: desmascMoeda(v.valor), nota: v.nota.trim()
-      });
-      await salvar(); render(); if (abertoId === id) abrirCliente(id);
-    }, 'Registrar');
-    return;
-  }
+  if (tipo === 'pagamento') { receberPagamento(id); return; }
   if (tipo === 'exclusividade') { abrirExclusividade(id); return; }
   trocarAnuncio(id);
+}
+
+/* recebimento com escolha dos meses em aberto */
+function receberPagamento(id) {
+  const c = DB.clientes.find(x => x.id === id);
+  const abertos = refsEmAberto(c);
+  const lista = abertos.slice();
+  if (!lista.includes(mesRef)) {
+    const jaPago = DB.eventos.some(e => e.cli === id && (e.tipo === 'pagamento' || e.tipo === 'ajuste') &&
+      (e.ref || e.data.slice(0, 7)) === mesRef);
+    if (!jaPago) lista.push(mesRef);
+  }
+  lista.sort();
+  if (!lista.length) lista.push(mesRef);
+
+  const precos = {};
+  lista.forEach(r => precos[r] = c.valor || 0);
+  const opcoes = lista.map(r => [r, mesNome(r), r < mesHoje]);
+  const inicial = [lista[0]];
+  const totalAberto = abertos.length * (c.valor || 0);
+  const divAnt = dividaAvulsa(c);
+
+  const campos = [
+    { id: 'refs', tipo: 'parcelas', rot: 'Qual mês está recebendo', opcoes, precos, valor: inicial, soma: 'valor' },
+    { id: 'valor', rot: 'Valor recebido', mask: 'moeda', valor: fmtMoedaEdit(c.valor) },
+    { id: 'data', tipo: 'data', rot: 'Data em que o cliente pagou', valor: dataPadrao(mesRef) },
+    { id: 'nota', rot: 'Observação (opcional)', valor: '' }
+  ];
+
+  const titulo = abertos.length > 1
+    ? `${c.empresa} · ${abertos.length} meses em aberto (${money(totalAberto)})`
+    : `Pagamento — ${c.empresa}`;
+
+  const janela = modal(titulo, campos, async v => {
+    const refs = (v.refs || []).slice().sort();
+    if (!refs.length) { alert('Escolha pelo menos um mês.'); return true; }
+    const total = desmascMoeda(v.valor);
+    const data = v.data || dataPadrao(mesRef);
+    const nota = (v.nota || '').trim();
+    const porMes = c.valor || 0;
+    let restante = total;
+    refs.forEach((r, i) => {
+      const ultimo = i === refs.length - 1;
+      const val = ultimo ? +restante.toFixed(2) : Math.min(porMes, restante);
+      restante = +(restante - val).toFixed(2);
+      DB.eventos.push({
+        id: uid(), cli: id, tipo: 'pagamento', data, ref: r, valor: val,
+        nota: nota + (refs.length > 1 ? (nota ? ' · ' : '') + 'pago junto com ' + refs.filter(x => x !== r).map(mesNome).join(', ') : '')
+      });
+    });
+    await salvar(); render(); if (abertoId === id) abrirCliente(id);
+  }, 'Registrar');
+
+  /* resumo no topo da janela */
+  const cx = janela.querySelector('.modalcx');
+  if (cx) {
+    const res = el('div', 'parcresumo');
+    if (abertos.length) {
+      res.appendChild(el('b', '', abertos.length + (abertos.length === 1 ? ' mês em aberto' : ' meses em aberto') + ' · ' + money(totalAberto)));
+      res.appendChild(el('span', '', abertos.map(mesNome).join(' · ')));
+    } else {
+      res.appendChild(el('b', '', 'Sem meses em aberto'));
+      res.appendChild(el('span', '', 'registrando o pagamento de ' + mesNome(mesRef)));
+    }
+    if (divAnt) res.appendChild(el('span', 'alerta', 'Dívida anterior de ' + money(divAnt) + ' — abata pela aba Atrasados'));
+    cx.insertBefore(res, cx.querySelector('.modalform'));
+  }
 }
 
 function telaAtrasados() {
