@@ -310,11 +310,11 @@ input:focus,select:focus,textarea:focus{
 @media (min-width:861px){ .toast{ bottom:26px; } }
 
 /* --- a lista ganha o espaço que os blocos devolveram --- */
-.rowhead,.row:not(.atr):not(.prosp):not(.enc){ grid-template-columns:38px 1fr 100px 82px 54px auto !important; }
+.rowhead,.row.cli{ grid-template-columns:38px 1fr 100px 82px 54px auto !important; }
 @media (max-width:860px){
   .rowhead{ display:none !important; }
-  .row:not(.atr):not(.prosp):not(.enc){ grid-template-columns:36px 1fr auto !important; gap:10px !important; }
-  .row:not(.atr):not(.prosp):not(.enc) .cell{ display:none !important; }
+  .row.cli{ grid-template-columns:36px 1fr auto !important; gap:10px !important; }
+  .row.cli .cell{ display:none !important; }
   .row .nome{ min-width:0; }
 }
 
@@ -330,8 +330,8 @@ input:focus,select:focus,textarea:focus{
 /* --- correções de encaixe no celular --- */
 @media (max-width:860px){
   /* os pontos ficam na mesma faixa do nome, não numa linha extra */
-  .row:not(.atr):not(.prosp):not(.enc) .acoes{ grid-column:auto !important; justify-content:flex-end !important; }
-  .row:not(.atr):not(.prosp):not(.enc){ row-gap:0 !important; }
+  .row.cli .acoes{ grid-column:auto !important; justify-content:flex-end !important; }
+  .row.cli{ row-gap:0 !important; }
   .row .nome small{ font-size:11.5px; }
   /* o aviso usa a largura toda: texto em cima, botões embaixo */
   .toast{ left:12px; right:12px; transform:translateY(16px); max-width:none;
@@ -357,7 +357,7 @@ input:focus,select:focus,textarea:focus{
   .dot::after{ inset:5px; }
   .zapbt{ width:25px; height:25px; }
   .acoes{ gap:5px !important; }
-  .row:not(.atr):not(.prosp):not(.enc) .nome{ font-size:14.5px; }
+  .row.cli .nome{ font-size:14.5px; }
   /* busca e botões em duas linhas, não três */
   .filters{ gap:7px; }
   .filters input{ flex:1 1 100%; }
@@ -385,3 +385,21 @@ input:focus,select:focus,textarea:focus{
   background:var(--bad); color:#fff; font-variant-numeric:tabular-nums; }
 .segbt.on em{ background:rgba(255,255,255,.26); }
 @media (max-width:860px){ .segbt{ font-size:12.5px; padding:8px 4px; gap:5px; } }
+
+/* --- chips no celular: nome e botão em cima, status embaixo --- */
+@media (max-width:860px){
+  .row.chip{ grid-template-columns:1fr auto !important; row-gap:7px !important; }
+  .row.chip .nome{ grid-column:1; grid-row:1; }
+  .row.chip .acoes{ grid-column:2 !important; grid-row:1; justify-content:flex-end !important; }
+  .row.chip .pill{ grid-column:1 / -1 !important; grid-row:2; justify-self:start; }
+  .row.chip .nome small{ white-space:normal; }
+  /* prospecção e encerrados: o nome ganha a linha toda */
+  .row.prosp .nome small,.row.enc .nome small{ white-space:normal; }
+}
+
+/* nome comprido quebra em duas linhas em vez de ser cortado */
+@media (max-width:860px){
+  .row.cli .nome{ white-space:normal !important; line-height:1.25;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .row.cli .nome small{ white-space:nowrap; }
+}

@@ -1164,7 +1164,7 @@ function telaCidade() {
       sep.appendChild(el('em', '', cortesias.length + ' sem cobrança e sem prazo de troca'));
       lista.appendChild(sep);
     }
-    const r = el('div', 'row' + (eCortesia(c) ? ' cortesia-linha' : '')); r.tabIndex = 0; r.setAttribute('role', 'button');
+    const r = el('div', 'row cli' + (eCortesia(c) ? ' cortesia-linha' : '')); r.tabIndex = 0; r.setAttribute('role', 'button');
     r.appendChild(avatar(c.empresa));
     const n = el('div', 'nome', c.empresa);
     const ex = excs(c)[0];
