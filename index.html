@@ -362,6 +362,8 @@ label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-w
 }
 @media (prefers-reduced-motion:reduce){.sheet,.modalcx,.popover,.pill{transition:none;animation:none}}
 </style>
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js" defer></script>
 
 <header class="appbar">
   <div class="appbar-in">
@@ -380,6 +382,7 @@ label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-w
     <button data-aba="NOVA SOURE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M7 9h10M7 12.5h6"/></svg><span>Nova Soure</span></button>
     <button data-aba="ATRASADOS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Atrasados</span><em id="tabatr"></em></button>
     <button data-aba="PAINEIS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.5a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="18.5" r="1.3"/><path d="M2 9.5a15 15 0 0 1 20 0"/></svg><span>Painéis</span></button>
+    <button data-aba="MES"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mês</span></button>
     <button data-aba="PROSPECCAO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M18 8h4M20 6v4"/></svg><span>Prospecção</span></button>
   </nav>
   <div class="mesref" id="mesref"></div>
@@ -442,6 +445,7 @@ const esc = s => (s == null ? '' : String(s)).replace(/[<>&"]/g, m => ({ '<': '&
 let DB = { clientes: [], eventos: [], atrasados: [] };
 let memoriaSomente = false;
 let aba = 'OLINDINA', filtro = null, busca = '', abertoId = null;
+let cidadeAtr = 'OLINDINA';   // de qual cidade são os atrasados na tela
 let verEncerrados = false, verFila = false, verPrazo = false;
 let ordem = null;   // null = A-Z | 'arte' | 'pagamento' | 'exclusividade'
 
@@ -643,12 +647,12 @@ function recebimentosDoMes(ref, cidade) {
     const c = DB.clientes.find(x => x.id === e.cli);
     if (!c || (cidade && c.conta !== cidade)) return;
     const comp = e.ref || e.data.slice(0, 7);
-    out.push({ nome: c.empresa, cli: c.id, valor: e.valor || 0, data: e.data, comp, atraso: comp < ref });
+    out.push({ nome: c.empresa, cli: c.id, cidade: c.conta, valor: e.valor || 0, data: e.data, comp, atraso: comp < ref });
   });
   DB.atrasados.forEach(a => {
     if (cidade && a.cidade !== cidade) return;
     (a.recebidos || []).filter(r => r.data.slice(0, 7) === ref).forEach(r => {
-      out.push({ nome: a.nome, avulso: a.id, valor: r.valor, data: r.data, comp: null, atraso: true });
+      out.push({ nome: a.nome, avulso: a.id, cidade: a.cidade, valor: r.valor, data: r.data, comp: null, atraso: true });
     });
   });
   return out.sort((x, y) => y.data.localeCompare(x.data));
@@ -953,16 +957,90 @@ function render() {
       nav.appendChild(volta);
     }
     mr.appendChild(nav);
-    mr.appendChild(el('span', 'mesobs', aba === 'ATRASADOS'
+    mr.appendChild(el('span', 'mesobs', aba === 'MES'
+      ? 'Resultado, despesas e histórico das duas cidades'
+      : aba === 'ATRASADOS'
       ? 'Débitos de meses anteriores · recebimentos entram no mês em que acontecem'
       : mesRef === mesHoje ? 'Pagamentos, trocas e exclusividades deste mês' : 'Mês fechado — só leitura do que aconteceu'));
   }
   $('#tela').innerHTML = '';
-  if (aba === 'PAINEIS') telaPaineis();
+  if (aba === 'MES') telaMes();
+  else if (aba === 'PAINEIS') telaPaineis();
   else if (aba === 'ATRASADOS') telaAtrasados();
   else if (aba === 'PROSPECCAO') telaProspeccao();
   else telaCidade();
 }
+
+/* aviso rápido no rodapé, com ações — base do "1 toque faz, e dá para desfazer" */
+let toastT = null;
+function toast(texto, acoes) {
+  let t = document.getElementById('toast');
+  if (t) t.remove();
+  t = el('div', 'toast'); t.id = 'toast';
+  t.appendChild(el('span', '', texto));
+  (acoes || []).forEach(([rot, fn]) => {
+    const b = el('button', '', rot);
+    b.onclick = () => { t.remove(); clearTimeout(toastT); fn(); };
+    t.appendChild(b);
+  });
+  document.body.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('vis'));
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.classList.remove('vis'); setTimeout(() => t.remove(), 300); }, 6000);
+}
+
+/* registra num toque só; o detalhe fica a um toque de distância no aviso */
+async function toqueRapido(id, tipo) {
+  const c = DB.clientes.find(x => x.id === id);
+  if (!c) return;
+  const st = tipo === 'arte' ? statusArteMes(c) : tipo === 'exclusividade' ? statusExcMes(c)
+    : tipo === 'pagamento' ? statusPag(c) : statusPost(c);
+
+  /* já feito neste mês: o toque desfaz */
+  if (st.s === 'on') {
+    const ev = DB.eventos.filter(e => e.cli === id && e.tipo === tipo &&
+      (e.ref || e.data.slice(0, 7)) === mesRef).sort((a, b) => b.data.localeCompare(a.data))[0];
+    if (!ev) return;
+    const copia = Object.assign({}, ev);
+    DB.eventos = DB.eventos.filter(e => e.id !== ev.id);
+    recalc(id); await salvar(); render(); if (abertoId === id) abrirCliente(id);
+    toast(ROT[tipo] + ' de ' + c.empresa + ' desmarcado', [['Refazer', async () => {
+      DB.eventos.push(copia); recalc(id); await salvar(); render();
+    }]]);
+    return;
+  }
+
+  let ev, msg, extra;
+  if (tipo === 'arte') {
+    const ult = DB.eventos.filter(e => e.cli === id && e.tipo === 'arte' && e.autor)
+      .sort((a, b) => b.data.localeCompare(a.data))[0];
+    ev = { id: uid(), cli: id, tipo: 'arte', data: hojeIso, autor: ult ? ult.autor : 'eu', validade: null, nota: '' };
+    msg = 'Anúncio de ' + c.empresa + ' trocado hoje';
+    extra = ['Detalhar', () => trocarAnuncio(id)];
+  } else if (tipo === 'exclusividade') {
+    ev = { id: uid(), cli: id, tipo: 'exclusividade', data: hojeIso, hora: '', nota: '' };
+    msg = 'Exclusividade de ' + c.empresa + ' marcada hoje';
+    extra = ['Avisar no zap', () => abrirExclusividade(id)];
+  } else if (tipo === 'post') {
+    ev = { id: uid(), cli: id, tipo: 'post', data: hojeIso, enviado: false, link: '', nota: '' };
+    msg = 'Post de ' + c.empresa + ' registrado';
+    extra = ['Detalhar', () => registrarPost(id)];
+  } else {
+    const abertos = refsEmAberto(c);
+    const ref = abertos.length ? abertos[0] : mesRef;
+    ev = { id: uid(), cli: id, tipo: 'pagamento', data: hojeIso, ref, valor: c.valor, nota: '' };
+    msg = money(c.valor) + ' de ' + c.empresa + ' · ' + mesNome(ref);
+    extra = ['Mudar', () => receberPagamento(id)];
+  }
+  DB.eventos.push(ev);
+  recalc(id); await salvar(); render(); if (abertoId === id) abrirCliente(id);
+  toast(msg, [['Desfazer', async () => {
+    DB.eventos = DB.eventos.filter(e => e.id !== ev.id);
+    recalc(id); await salvar(); render();
+  }], extra]);
+}
+const ROT = { arte: 'Anúncio', exclusividade: 'Exclusividade', pagamento: 'Pagamento', post: 'Post' };
+
 function bloco(titulo, sub, acao) {
   const b = el('div', 'blockhead'); b.appendChild(el('h2', '', titulo));
   if (sub) b.appendChild(el('em', '', sub));
@@ -990,99 +1068,18 @@ function telaCidade() {
   const trocados = cs.filter(c => statusArteMes(c).s === 'on');
   const comExc = cs.filter(c => statusExcMes(c).s === 'on');
 
-  tela.appendChild(kpis([
-    ['Clientes', cs.length, ''],
-    ['Recebido em ' + mesNome(mesRef), money(recebido), 'good'],
-    ['Falta receber no mês', aberto.length + ' · ' + money(aberto.reduce((s, c) => s + c.valor, 0)), aberto.length ? 'alert' : 'good'],
-    ['Anúncios trocados no mês', trocados.length + '/' + cs.length, trocados.length ? '' : 'warn'],
-    ['Artes vencendo ou vencidas', todos.filter(c => { const v = statusValidade(c); return v && v.s !== 'on'; }).length,
+    tela.appendChild(kpis([
+    ['Falta receber', aberto.length ? aberto.length + ' · ' + money(aberto.reduce((s, c) => s + c.valor, 0)) : 'tudo pago',
+      aberto.length ? 'alert' : 'good'],
+    ['A trocar', (cs.length - trocados.length) + '/' + cs.length, cs.length - trocados.length ? 'warn' : 'good'],
+    ['Artes vencendo', todos.filter(c => { const v = statusValidade(c); return v && v.s !== 'on'; }).length,
       todos.some(c => { const v = statusValidade(c); return v && v.s === 'off'; }) ? 'alert' : 'warn'],
-    ['Exclusividades no mês', comExc.length + '/' + cs.length, comExc.length ? '' : 'warn'],
-    ['Artes do mês · eu / designer', (() => {
-      const evs = DB.eventos.filter(e => e.tipo === 'arte' && e.data.slice(0, 7) === mesRef && todos.some(c => c.id === e.cli));
-      return evs.filter(e => e.autor !== 'designer').length + ' / ' + evs.filter(e => e.autor === 'designer').length;
-    })(), ''],
-    ['Anúncios sem post no Instagram', todos.filter(c => statusPost(c).s !== 'on' && arteAtual(c)).length,
+    ['Sem exclusividade', (cs.length - comExc.length) + '/' + cs.length, cs.length - comExc.length ? 'warn' : 'good'],
+    ['Sem post', todos.filter(c => statusPost(c).s !== 'on' && arteAtual(c)).length,
       todos.some(c => statusPost(c).s === 'off' && arteAtual(c)) ? 'warn' : 'good'],
   ]));
 
-  /* anúncios com prazo — lembrete compacto */
-  const comPrazo = todos.map(c => ({ c, v: statusValidade(c) })).filter(x => x.v)
-    .sort((a, b) => a.v.validade.localeCompare(b.v.validade));
-  const vencendo = comPrazo.filter(x => x.v.s !== 'on');
-  if (comPrazo.length) {
-    tela.appendChild(bloco('Anúncios com prazo', vencendo.length
-      ? vencendo.length + ' precisando de troca' : comPrazo.length + ' no ar, todos dentro do prazo',
-      comPrazo.length > 12 ? [verPrazo ? 'Ver menos' : 'Ver todos', () => { verPrazo = !verPrazo; render(); }] : null));
-    const pb = el('div', 'box fila');
-    (verPrazo ? comPrazo : comPrazo.slice(0, 12)).forEach(({ c, v }) => {
-      const a = arteAtual(c);
-      const r = el('div', 'filarow'); r.tabIndex = 0; r.setAttribute('role', 'button');
-      r.appendChild(el('i', 'fdot ' + v.s));
-      const nm = el('span', 'fnome', c.empresa);
-      nm.title = [c.empresa, a && a.nota ? a.nota : null, v.t].filter(Boolean).join(' · ');
-      r.appendChild(nm);
-      r.appendChild(el('span', 'fdias', v.faltam < 0 ? 'venceu' : v.faltam === 0 ? 'hoje' : v.faltam + ' d'));
-      const z = el('button', 'fbt zap', '⟳'); z.title = 'Avisar no WhatsApp que o prazo está acabando';
-      z.onclick = e => { e.stopPropagation(); abrirConvite(c.id); };
-      const t = el('button', 'fbt', '✎'); t.title = 'Registrar a troca do anúncio';
-      t.onclick = e => { e.stopPropagation(); trocarAnuncio(c.id); };
-      r.append(z, t);
-      r.onclick = () => abrirCliente(c.id);
-      r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirCliente(c.id); } };
-      pb.appendChild(r);
-    });
-    if (!verPrazo && comPrazo.length > 12) {
-      const m = el('button', 'filamais', '+ ' + (comPrazo.length - 12) + ' com prazo');
-      m.onclick = () => { verPrazo = true; render(); };
-      pb.appendChild(m);
-    }
-    tela.appendChild(pb);
-  }
-
-  /* fila de atualização — lembrete compacto */
-  const mesPassado = somaMes(mesRef, -1);
-  const fila = cs
-    .filter(c => !(c.ultAtualizacao && c.ultAtualizacao.slice(0, 7) >= mesRef))
-    .map(c => ({ c, d: desde(c.ultAtualizacao) }))
-    .sort((x, y) => {
-      if (!x.c.ultAtualizacao && !y.c.ultAtualizacao) return x.c.empresa.localeCompare(y.c.empresa, 'pt-BR');
-      if (!x.c.ultAtualizacao) return -1;
-      if (!y.c.ultAtualizacao) return 1;
-      return x.c.ultAtualizacao.localeCompare(y.c.ultAtualizacao);
-    });
-  const doMesPassado = fila.filter(x => x.c.ultAtualizacao && x.c.ultAtualizacao.slice(0, 7) === mesPassado).length;
-  if (fila.length) {
-    tela.appendChild(bloco('Fila de atualização', fila.length + ' sem trocar em ' + mesNome(mesRef) +
-      (doMesPassado ? ' · ' + doMesPassado + ' de ' + mesNome(mesPassado) : ''),
-      [verFila ? 'Ver menos' : 'Ver todos', () => { verFila = !verFila; render(); }]));
-    const fb = el('div', 'box fila');
-    (verFila ? fila : fila.slice(0, 12)).forEach(({ c, d }) => {
-      const r = el('div', 'filarow'); r.tabIndex = 0; r.setAttribute('role', 'button');
-      const pt = el('i', 'fdot ' + (d === null || d > 60 ? 'off' : d > 30 ? 'wait' : ''));
-      r.appendChild(pt);
-      const nm = el('span', 'fnome', c.empresa);
-      nm.title = c.ultAtualizacao ? 'última troca em ' + br(c.ultAtualizacao) : 'nenhuma troca registrada';
-      r.appendChild(nm);
-      r.appendChild(el('span', 'fdias', d === null ? 'nunca' : d + ' d'));
-      const z = el('button', 'fbt zap', '⟳'); z.title = 'Convidar a atualizar pelo WhatsApp';
-      z.onclick = e => { e.stopPropagation(); abrirConvite(c.id); };
-      const t = el('button', 'fbt', '✎'); t.title = 'Registrar a troca do anúncio';
-      t.onclick = e => { e.stopPropagation(); trocarAnuncio(c.id); };
-      r.append(z, t);
-      r.onclick = () => abrirCliente(c.id);
-      r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirCliente(c.id); } };
-      fb.appendChild(r);
-    });
-    if (!verFila && fila.length > 12) {
-      const m = el('button', 'filamais', '+ ' + (fila.length - 12) + ' na fila');
-      m.onclick = () => { verFila = true; render(); };
-      fb.appendChild(m);
-    }
-    tela.appendChild(fb);
-  }
-
-  /* lista */
+/* lista */
   tela.appendChild(bloco('Clientes', cs.length + ' em ' + cidadeNome(aba) +
     (cort.length ? ' · ' + cort.length + ' cortesias' : '')));
   const fl = el('div', 'filters');
@@ -1099,7 +1096,7 @@ function telaCidade() {
   tela.appendChild(fl);
 
   const ob = el('div', 'ordena');
-  ob.appendChild(el('span', '', 'Ordenar por pendência:'));
+  ob.appendChild(el('span', '', 'Ordenar:'));
   [['arte', 'Anúncio'], ['pagamento', 'Pagamento'], ['exclusividade', 'Exclusividade']].forEach(([k, rot]) => {
     const b = el('button', 'ordbt' + (ordem === k ? ' on' : ''), rot);
     b.onclick = () => { ordem = ordem === k ? null : k; render(); };
@@ -1113,7 +1110,7 @@ function telaCidade() {
   tela.appendChild(ob);
 
   const rh = el('div', 'rowhead');
-  ['', 'Empresa', 'Responsável', 'Valor', 'Vencto', 'Anúncio · Exclusividade · Pagamento · Instagram']
+  ['', 'Empresa', 'Responsável', 'Valor', 'Vencto', 'Anún · Excl · Pag · Insta']
     .forEach(t => rh.appendChild(el('div', '', t)));
   tela.appendChild(rh);
 
@@ -1171,10 +1168,12 @@ function telaCidade() {
     r.appendChild(avatar(c.empresa));
     const n = el('div', 'nome', c.empresa);
     const ex = excs(c)[0];
-    n.appendChild(el('small', '', [
-      c.ultAtualizacao ? 'anúncio ' + br(c.ultAtualizacao) : 'anúncio sem registro',
-      ex ? 'exclus. ' + br(ex.data) : 'sem exclusividade'
-    ].join(' · ')));
+    const det = [
+      c.ultAtualizacao ? 'anúncio ' + br(c.ultAtualizacao) : null,
+      ex ? 'excl. ' + br(ex.data) : null,
+      c.valor ? money(c.valor) : null
+    ].filter(Boolean).join(' · ');
+    if (det) n.appendChild(el('small', '', det));
     r.appendChild(n);
     r.appendChild(el('div', 'cell resp', c.responsavel || '—'));
     r.appendChild(el('div', 'cell r', c.valor ? money(c.valor) : '—'));
@@ -1186,103 +1185,160 @@ function telaCidade() {
   });
   tela.appendChild(lista);
   const lg = el('div', 'legend');
-  lg.innerHTML = '<span>Clique em um botão para mandar mensagem ou marcar como feito</span>' +
-    '<span><i style="background:var(--ok)"></i>feito neste mês</span>' +
+  lg.innerHTML = '<span>Pontos na ordem: anúncio · exclusividade · pagamento · Instagram. Um toque marca.</span>' +
+    '<span><i style="background:var(--ok)"></i>feito</span>' +
     '<span><i style="background:var(--warn)"></i>pendente</span>' +
-    '<span><i style="background:var(--bad)"></i>parado há muito tempo</span>' +
-    '<span><i></i>não se aplica</span>';
+    '<span><i style="background:var(--bad)"></i>parado</span>';
   tela.appendChild(lg);
 
-  /* exclusividades registradas */
-  const evs = DB.eventos.filter(e => e.tipo === 'exclusividade' && todos.some(c => c.id === e.cli))
-    .sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || '')));
-  tela.appendChild(bloco('Exclusividades registradas', evs.length ? evs.length + ' no total' : ''));
-  const ex = el('div', 'box');
-  if (!evs.length) ex.appendChild(el('div', 'empty', 'Nenhuma registrada ainda. Use o botão ★ na lista para avisar o cliente pelo WhatsApp e marcar dia e hora.'));
-  evs.slice(0, 8).forEach(e => {
-    const c = DB.clientes.find(x => x.id === e.cli);
-    const d = el('div', 'exc' + (e.data >= hojeIso ? '' : ' passada'));
-    d.appendChild(el('time', '', br(e.data) + (e.hora ? ' · ' + e.hora : '')));
-    d.appendChild(el('b', '', c ? c.empresa : ''));
-    d.appendChild(el('span', '', e.nota || (e.data >= hojeIso ? 'agendada' : '')));
-    ex.appendChild(d);
-  });
-  tela.appendChild(ex);
-
-  /* resultado do mês */
-  const atrRec = caixaMes.filter(x => x.atraso).reduce((s, x) => s + x.valor, 0);
-  const desp = DB.despesas.filter(d => d.cidade === aba && d.ref === mesRef)
-    .sort((a, b) => (a.data || '').localeCompare(b.data || ''));
-  const totDesp = desp.reduce((t, d) => t + d.valor, 0);
-  const saldo = recebido + atrRec - totDesp;
-  tela.appendChild(bloco('Resultado do mês', cidadeNome(aba)));
-  const rb = el('div', 'box');
-  if (!desp.length) {
-    const ant = DB.despesas.filter(d => d.cidade === aba && d.ref === somaMes(mesRef, -1));
-    if (ant.length) {
-      const l = el('div', 'lin');
-      l.appendChild(el('span', '', 'Nenhuma despesa lançada em ' + mesNome(mesRef) + '.'));
-      const b = el('button', 'linbt', `Repetir as ${ant.length} de ${mesNome(somaMes(mesRef, -1))}`);
-      b.onclick = async () => {
-        ant.forEach(d => {
-          const dia = (d.data || '').slice(8, 10) || '01';
-          const ultimo = new Date(+mesRef.slice(0, 4), +mesRef.slice(5, 7), 0).getDate();
-          const data = mesRef + '-' + String(Math.min(+dia, ultimo)).padStart(2, '0');
-          DB.despesas.push({ id: uid(), cidade: aba, ref: mesRef, data, nome: d.nome, valor: d.valor });
-        });
-        await salvar(); render();
-      };
-      l.appendChild(b); rb.appendChild(l);
-    }
   }
-  rb.appendChild(linha('Recebido de mensalidades', money(recebido)));
-  rb.appendChild(linha('Recebido de atrasados', money(atrRec)));
-  desp.forEach(d => {
-    const l = linha((d.data ? br(d.data) + '  ' : '') + d.nome, '− ' + money(d.valor), 'desp');
-    const x = el('button', 'linx', '✕'); x.title = 'Remover despesa';
-    x.onclick = async () => {
-      if (!confirm('Remover a despesa "' + d.nome + '"?')) return;
-      DB.despesas = DB.despesas.filter(y => y.id !== d.id); await salvar(); render();
-    };
-    l.appendChild(x); rb.appendChild(l);
+
+/* ---------- aba Mês: dinheiro e histórico, fora da tela de trabalho ---------- */
+let verProd = false, verEncM = false, verExcM = false;
+function telaMes() {
+  const tela = $('#tela');
+  const CIDS = ['OLINDINA', 'NOVA SOURE'];
+
+  /* resultado de cada cidade */
+  let saldoGeral = 0;
+  CIDS.forEach(cid => {
+    const caixa = recebimentosDoMes(mesRef, cid);
+    const recebido = caixa.filter(x => !x.atraso).reduce((t, x) => t + x.valor, 0);
+    const atrRec = caixa.filter(x => x.atraso).reduce((t, x) => t + x.valor, 0);
+    const desp = DB.despesas.filter(d => d.cidade === cid && d.ref === mesRef)
+      .sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+    const totDesp = desp.reduce((t, d) => t + d.valor, 0);
+    const saldo = recebido + atrRec - totDesp;
+    saldoGeral += saldo;
+
+    tela.appendChild(bloco(cidadeNome(cid), mesNome(mesRef)));
+    const rb = el('div', 'box');
+    if (!desp.length) {
+      const ant = DB.despesas.filter(d => d.cidade === cid && d.ref === somaMes(mesRef, -1));
+      if (ant.length) {
+        const l = el('div', 'lin');
+        l.appendChild(el('span', '', 'Nenhuma despesa lançada.'));
+        const b = el('button', 'linbt', `Repetir as ${ant.length} de ${mesNome(somaMes(mesRef, -1))}`);
+        b.onclick = async () => {
+          ant.forEach(d => {
+            const dia = (d.data || '').slice(8, 10) || '01';
+            const ultimo = new Date(+mesRef.slice(0, 4), +mesRef.slice(5, 7), 0).getDate();
+            const data = mesRef + '-' + String(Math.min(+dia, ultimo)).padStart(2, '0');
+            DB.despesas.push({ id: uid(), cidade: cid, ref: mesRef, data, nome: d.nome, valor: d.valor });
+          });
+          await salvar(); render();
+        };
+        l.appendChild(b); rb.appendChild(l);
+      }
+    }
+    rb.appendChild(linha('Recebido de mensalidades', money(recebido)));
+    if (atrRec) rb.appendChild(linha('Recebido de atrasados', money(atrRec)));
+    desp.forEach(d => {
+      const l = linha((d.data ? br(d.data) + '  ' : '') + d.nome, '− ' + money(d.valor), 'desp');
+      const x = el('button', 'linx', '✕'); x.title = 'Remover despesa';
+      x.onclick = async () => {
+        if (!confirm('Remover a despesa "' + d.nome + '"?')) return;
+        DB.despesas = DB.despesas.filter(y => y.id !== d.id); await salvar(); render();
+      };
+      l.appendChild(x); rb.appendChild(l);
+    });
+    if (totDesp) rb.appendChild(linha('Total de despesas', money(totDesp), 'sub'));
+    rb.appendChild(linha('Saldo do mês', (saldo < 0 ? '− ' : '') + money(Math.abs(saldo)), saldo < 0 ? 'tot neg' : 'tot'));
+    (DIVISAO[cid] || []).forEach(([quem, pct]) => {
+      rb.appendChild(linha(`${pct}% ${quem}`, (saldo < 0 ? '− ' : '') + money(Math.abs(saldo) * pct / 100), 'sub'));
+    });
+    const bd = el('button', 'btdespesa', '+  Lançar despesa de ' + cidadeNome(cid));
+    bd.onclick = () => novaDespesa(cid);
+    rb.appendChild(bd);
+    tela.appendChild(rb);
   });
-  rb.appendChild(linha('Total de despesas', money(totDesp), 'sub'));
-  rb.appendChild(linha('Saldo do mês', (saldo < 0 ? '− ' : '') + money(Math.abs(saldo)), saldo < 0 ? 'tot neg' : 'tot'));
-  (DIVISAO[aba] || []).forEach(([quem, pct]) => {
-    rb.appendChild(linha(`${pct}% ${quem}`, (saldo < 0 ? '− ' : '') + money(Math.abs(saldo) * pct / 100), 'sub'));
+
+  /* total das duas */
+  const tb = el('div', 'box');
+  tb.appendChild(linha('Saldo das duas cidades', (saldoGeral < 0 ? '− ' : '') + money(Math.abs(saldoGeral)),
+    saldoGeral < 0 ? 'tot neg' : 'tot'));
+  tela.appendChild(tb);
+
+  /* produção de artes */
+  const meses6 = []; for (let k = 5; k >= 0; k--) meses6.push(somaMes(mesRef, -k));
+  const artes = DB.eventos.filter(e => e.tipo === 'arte');
+  const linhasArte = meses6.map(m => {
+    const doMes = artes.filter(e => e.data.slice(0, 7) === m);
+    return { m, eu: doMes.filter(e => e.autor !== 'designer').length, des: doMes.filter(e => e.autor === 'designer').length };
   });
-  const bd = el('button', 'btdespesa', '+  Lançar despesa de ' + cidadeNome(aba));
-  bd.onclick = novaDespesa;
-  rb.appendChild(bd);
-  tela.appendChild(rb);
+  const somaEu = linhasArte.reduce((t, l) => t + l.eu, 0);
+  const somaDes = linhasArte.reduce((t, l) => t + l.des, 0);
+  const somaTot = somaEu + somaDes;
+  tela.appendChild(bloco('Produção de artes', somaTot ? somaTot + ' em 6 meses · ' +
+    Math.round(somaEu / somaTot * 100) + '% minhas' : 'nada registrado',
+    [verProd ? 'Ocultar' : 'Ver', () => { verProd = !verProd; render(); }]));
+  if (verProd && somaTot) {
+    const pb = el('div', 'box');
+    const t = el('table', 'tabela');
+    const thead = el('thead'), trh = el('tr');
+    ['Mês', 'Eu', 'Designer', 'Total'].forEach((h, i) => trh.appendChild(el('th', i ? 'r' : '', h)));
+    thead.appendChild(trh); t.appendChild(thead);
+    const tbd = el('tbody');
+    linhasArte.forEach(l => {
+      const tr = el('tr', l.m === mesRef ? 'atual' : '');
+      tr.appendChild(el('td', '', MESESL[+l.m.slice(5, 7) - 1] + '/' + l.m.slice(2, 4)));
+      tr.appendChild(el('td', 'r', String(l.eu)));
+      tr.appendChild(el('td', 'r', String(l.des)));
+      tr.appendChild(el('td', 'r forte', String(l.eu + l.des)));
+      tbd.appendChild(tr);
+    });
+    t.appendChild(tbd);
+    const tf = el('tfoot'), trf = el('tr');
+    trf.appendChild(el('td', '', 'Total'));
+    trf.appendChild(el('td', 'r', String(somaEu)));
+    trf.appendChild(el('td', 'r', String(somaDes)));
+    trf.appendChild(el('td', 'r forte', String(somaTot)));
+    tf.appendChild(trf); t.appendChild(tf);
+    pb.appendChild(t); tela.appendChild(pb);
+  }
+
+  /* exclusividades registradas */
+  const evs = DB.eventos.filter(e => e.tipo === 'exclusividade')
+    .sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || '')));
+  tela.appendChild(bloco('Exclusividades', evs.length ? evs.length + ' registradas' : 'nenhuma registrada',
+    evs.length ? [verExcM ? 'Ocultar' : 'Ver', () => { verExcM = !verExcM; render(); }] : null));
+  if (verExcM) {
+    const ex = el('div', 'box');
+    evs.slice(0, 20).forEach(e => {
+      const c = DB.clientes.find(x => x.id === e.cli);
+      const d = el('div', 'exc' + (e.data >= hojeIso ? '' : ' passada'));
+      d.appendChild(el('time', '', br(e.data) + (e.hora ? ' · ' + e.hora : '')));
+      d.appendChild(el('b', '', c ? c.empresa : ''));
+      d.appendChild(el('span', '', e.nota || ''));
+      ex.appendChild(d);
+    });
+    tela.appendChild(ex);
+  }
 
   /* anúncios encerrados */
-  const encerrados = DB.clientes.filter(c => c.conta === aba && c.ativo === false);
-  tela.appendChild(bloco('Anúncios encerrados', encerrados.length + ' na base de ex-clientes',
-    [verEncerrados ? 'Ocultar' : 'Mostrar', () => { verEncerrados = !verEncerrados; render(); }]));
-  if (verEncerrados) {
+  const encerrados = DB.clientes.filter(c => c.ativo === false);
+  tela.appendChild(bloco('Anúncios encerrados', encerrados.length + ' ex-clientes',
+    encerrados.length ? [verEncM ? 'Ocultar' : 'Ver', () => { verEncM = !verEncM; render(); }] : null));
+  if (verEncM) {
     const ex = el('div', 'box');
-    if (!encerrados.length) ex.appendChild(el('div', 'empty', 'Nenhum anúncio encerrado nesta cidade.'));
     encerrados.sort((a, b) => (b.encerradoEm || '').localeCompare(a.encerradoEm || '')).forEach(c => {
       const r = el('div', 'row enc');
       const n = el('div', 'nome', c.empresa);
-      n.appendChild(el('small', '', [
-        c.responsavel || 'sem responsável',
+      n.appendChild(el('small', '', [cidadeNome(c.conta), c.responsavel || '',
         c.encerradoEm ? 'encerrado em ' + br(c.encerradoEm) : '',
-        c.valor ? 'pagava ' + money(c.valor) : ''
-      ].filter(Boolean).join(' · ')));
+        c.valor ? 'pagava ' + money(c.valor) : ''].filter(Boolean).join(' · ')));
       r.appendChild(n);
       const acoes = el('div', 'acoes');
-      const z = el('button', 'mini zap', '✆'); z.title = 'Abrir conversa no WhatsApp';
+      const z = el('button', 'zapbt', '✆'); z.title = 'Abrir conversa no WhatsApp';
       z.onclick = async e => {
         e.stopPropagation();
         const num = await garantirZap(c);
-        if (num) window.open(`https://wa.me/${num}`, '_blank');
+        if (num) window.open('https://wa.me/' + num, '_blank');
       };
-      const v = el('button', 'mini', '↩'); v.title = 'Reativar como cliente em ' + mesNome(mesRef);
+      const v = el('button', 'zapbt volta', '↩'); v.title = 'Reativar em ' + mesNome(mesRef);
       v.onclick = async e => {
         e.stopPropagation();
-        if (!confirm(`Reativar ${c.empresa} como cliente a partir de ${mesNome(mesRef)}?`)) return;
+        if (!confirm(`Reativar ${c.empresa} a partir de ${mesNome(mesRef)}?`)) return;
         c.ativo = true; delete c.saida; c.entrada = mesRef; delete c.encerradoEm;
         await salvar(); render(); abrirCliente(c.id);
       };
@@ -1292,54 +1348,6 @@ function telaCidade() {
     });
     tela.appendChild(ex);
   }
-
-  /* produção de artes */
-  const meses6 = []; for (let k = 5; k >= 0; k--) meses6.push(somaMes(mesRef, -k));
-  const artes = DB.eventos.filter(e => e.tipo === 'arte' && todos.some(c => c.id === e.cli));
-  const linhasArte = meses6.map(m => {
-    const doMes = artes.filter(e => e.data.slice(0, 7) === m);
-    return { m, eu: doMes.filter(e => e.autor !== 'designer').length, des: doMes.filter(e => e.autor === 'designer').length };
-  });
-  const somaEu = linhasArte.reduce((s2, l) => s2 + l.eu, 0);
-  const somaDes = linhasArte.reduce((s2, l) => s2 + l.des, 0);
-  const somaTot = somaEu + somaDes;
-
-  tela.appendChild(bloco('Produção de artes', 'últimos 6 meses · ' + cidadeNome(aba)));
-  const pb = el('div', 'box');
-  if (!somaTot) pb.appendChild(el('div', 'empty', 'Nenhuma troca de anúncio registrada neste período.'));
-  else {
-    const t = el('table', 'tabela');
-    const thead = el('thead'), trh = el('tr');
-    ['Mês', 'Eu', 'Designer', 'Total'].forEach((h, i) => trh.appendChild(el('th', i ? 'r' : '', h)));
-    thead.appendChild(trh); t.appendChild(thead);
-    const tb = el('tbody');
-    linhasArte.forEach(l => {
-      const tr = el('tr', l.m === mesRef ? 'atual' : '');
-      tr.appendChild(el('td', '', MESESL[+l.m.slice(5, 7) - 1] + '/' + l.m.slice(2, 4)));
-      tr.appendChild(el('td', 'r', String(l.eu)));
-      tr.appendChild(el('td', 'r', String(l.des)));
-      tr.appendChild(el('td', 'r forte', String(l.eu + l.des)));
-      tb.appendChild(tr);
-    });
-    t.appendChild(tb);
-    const tf = el('tfoot'), trf = el('tr');
-    trf.appendChild(el('td', '', 'Total no período'));
-    trf.appendChild(el('td', 'r', String(somaEu)));
-    trf.appendChild(el('td', 'r', String(somaDes)));
-    trf.appendChild(el('td', 'r forte', String(somaTot)));
-    tf.appendChild(trf); t.appendChild(tf);
-    pb.appendChild(t);
-  }
-  tela.appendChild(pb);
-  if (somaTot) {
-    const lgA = el('div', 'legend');
-    lgA.innerHTML = '<span>' + Math.round(somaEu / somaTot * 100) + '% feitas por mim · ' +
-      Math.round(somaDes / somaTot * 100) + '% pelo designer</span>' +
-      '<span>Trocas registradas antes do campo de autoria entram como feitas por mim.</span>';
-    tela.appendChild(lgA);
-  }
-
-  tela.appendChild(rodape());
 }
 
 function linha(rot, val, cls) {
@@ -1348,9 +1356,10 @@ function linha(rot, val, cls) {
   l.appendChild(el('b', '', val));
   return l;
 }
-function novaDespesa() {
+function novaDespesa(cidade) {
+  const cid = cidade || aba;
   const hojeNoMes = mesRef === mesHoje ? hojeIso : mesRef + '-01';
-  modal('Nova despesa · ' + cidadeNome(aba), [
+  modal('Nova despesa · ' + cidadeNome(cid), [
     { id: 'data', tipo: 'data', rot: 'Data', valor: hojeNoMes },
     { id: 'nome', tipo: 'lista', rot: 'Descrição', valor: '', ph: 'Escolha uma planejada ou digite',
       opcoes: DESPESAS_PLANEJADAS, preenche: 'valor' },
@@ -1359,7 +1368,7 @@ function novaDespesa() {
     if (!v.nome.trim()) { alert('Informe a descrição da despesa.'); return true; }
     const data = v.data || hojeNoMes;
     DB.despesas.push({
-      id: uid(), cidade: aba, ref: data.slice(0, 7), data,
+      id: uid(), cidade: cid, ref: data.slice(0, 7), data,
       nome: v.nome.trim(), valor: desmascMoeda(v.valor)
     });
     await salvar(); render();
@@ -1376,45 +1385,38 @@ function avatar(nome) {
 function acoesLinha(c) {
   const g = el('div', 'acoes');
   const st = leds(c);
-  const ultExc = excs(c)[0];
-  const ultPost = posts(c)[0];
   const defs = [
-    { i: 0, rot: 'Anúncio', tipo: 'arte', quando: c.ultAtualizacao },
-    { i: 1, rot: 'Exclus.', tipo: 'exclusividade', quando: ultExc ? ultExc.data : null },
-    { i: 2, rot: 'Pagto', tipo: 'pagamento' },
-    { i: 3, rot: 'Insta', tipo: 'post', quando: ultPost ? ultPost.data : null }
+    { i: 0, rot: 'Anúncio',       tipo: 'arte' },
+    { i: 1, rot: 'Exclusividade', tipo: 'exclusividade' },
+    { i: 2, rot: 'Pagamento',     tipo: 'pagamento' },
+    { i: 3, rot: 'Instagram',     tipo: 'post' }
   ];
   defs.forEach(d => {
-    const feito = st[d.i].s === 'on';
     const inativo = d.tipo === 'pagamento' && (eCortesia(c) || !c.valor);
-    const b = el('button', 'pill ' + (inativo ? 'dead' : st[d.i].s || 'sem'));
-    b.appendChild(el('i', 'pdot'));
-    b.appendChild(el('span', '', d.rot));
-    if (d.quando) b.appendChild(el('time', '', br(d.quando)));
-    b.title = st[d.i].t;
+    const b = el('button', 'dot ' + (inativo ? 'dead' : st[d.i].s || 'sem'));
+    b.title = d.rot + ' · ' + st[d.i].t + (inativo ? '' : ' · toque para marcar');
+    b.setAttribute('aria-label', d.rot + ' — ' + st[d.i].t);
     if (inativo) { b.disabled = true; g.appendChild(b); return; }
-    b.onclick = e => {
-      e.stopPropagation();
-      const itens = [];
-      if (d.tipo === 'arte') {
-        itens.push(['Convidar a atualizar (WhatsApp)', () => abrirConvite(c.id)]);
-        itens.push([feito ? 'Desfazer a troca deste mês' : 'Marcar anúncio trocado hoje', () => marcar(c.id, 'arte')]);
-      } else if (d.tipo === 'exclusividade') {
-        itens.push(['Marcar e avisar no WhatsApp', () => abrirExclusividade(c.id)]);
-        if (feito) itens.push(['Desfazer a exclusividade do mês', () => marcar(c.id, 'exclusividade')]);
-      } else if (d.tipo === 'post') {
-        itens.push(['Registrar postagem no Instagram', () => registrarPost(c.id)]);
-        if (ultPost && !ultPost.enviado) itens.push(['Marcar como enviado ao cliente', () => marcarEnviado(c.id)]);
-        if (ultPost) itens.push(['Mandar o vídeo pelo WhatsApp', () => abrirEnvioPost(c.id)]);
-      } else {
-        itens.push(['Cobrar com a chave pix (WhatsApp)', () => abrirCobranca(c.id)]);
-        itens.push([feito ? 'Desfazer o pagamento do mês' : 'Registrar pagamento', () => marcar(c.id, 'pagamento')]);
-      }
-      itens.push(['Abrir cliente', () => abrirCliente(c.id)]);
-      menu(b, itens, c.empresa + ' · ' + st[d.i].t);
-    };
+    b.onclick = e => { e.stopPropagation(); toqueRapido(c.id, d.tipo); };
     g.appendChild(b);
   });
+  const z = el('button', 'zapbt', '✆');
+  z.title = 'Mandar mensagem no WhatsApp';
+  z.onclick = e => {
+    e.stopPropagation();
+    const itens = [
+      ['Convidar a atualizar o anúncio', () => abrirConvite(c.id)],
+      ['Avisar da exclusividade', () => abrirExclusividade(c.id)]
+    ];
+    if (c.valor && !eCortesia(c)) itens.push(['Cobrar com a chave pix', () => abrirCobranca(c.id)]);
+    if (posts(c)[0]) itens.push(['Mandar o vídeo do painel', () => abrirEnvioPost(c.id)]);
+    itens.push(['Abrir conversa', async () => {
+      const num = await garantirZap(c);
+      if (num) window.open('https://wa.me/' + num, '_blank');
+    }]);
+    menu(z, itens, c.empresa);
+  };
+  g.appendChild(z);
   return g;
 }
 
@@ -1557,32 +1559,49 @@ function telaAtrasados() {
   const avulsos = DB.atrasados.filter(a => a.saldo > 0 && !a.cli)
     .map(a => ({ tipo: 'avulso', a, nome: a.nome, cidade: a.cidade, total: a.saldo, ultContato: a.ultContato }));
 
-  let lista = daBase.concat(avulsos).sort((x, y) => y.total - x.total);
+  const todos = daBase.concat(avulsos).sort((x, y) => y.total - x.total);
+
+  /* as contas das duas cidades são separadas, então os atrasados também */
+  const seg = el('div', 'segcid');
+  [['OLINDINA', 'Olindina'], ['NOVA SOURE', 'Nova Soure'], ['TODAS', 'As duas']].forEach(([f, rot]) => {
+    const n = f === 'TODAS' ? todos.length : todos.filter(x => x.cidade === f).length;
+    const b = el('button', 'segbt' + (cidadeAtr === f ? ' on' : ''));
+    b.appendChild(el('span', '', rot));
+    if (n) b.appendChild(el('em', '', String(n)));
+    b.onclick = () => { cidadeAtr = f; render(); };
+    seg.appendChild(b);
+  });
+  tela.appendChild(seg);
+
+  const daCid = x => cidadeAtr === 'TODAS' || x.cidade === cidadeAtr;
+  let lista = todos.filter(daCid);
+  const baseCid = daBase.filter(daCid), avulsosCid = avulsos.filter(daCid);
   const totalGeral = lista.reduce((s2, x) => s2 + x.total, 0);
-  const recebidosAtraso = recebimentosDoMes(mesRef).filter(x => x.atraso);
+  const recebidosAtraso = recebimentosDoMes(mesRef).filter(x => x.atraso &&
+    (cidadeAtr === 'TODAS' || x.cidade === cidadeAtr));
   const recMes = recebidosAtraso.reduce((s2, x) => s2 + x.valor, 0);
 
   tela.appendChild(kpis([
-    ['Total em aberto', money(totalGeral), 'alert'],
+    ['Total em aberto', money(totalGeral), totalGeral ? 'alert' : 'good'],
     ['Devedores', lista.length, ''],
-    ['Da base atual', daBase.length, daBase.length ? 'warn' : 'good'],
-    ['Ex-clientes e avulsos', avulsos.length, ''],
-    ['Recebido de atrasados em ' + mesNome(mesRef), money(recMes), 'good'],
+    ['Da base atual', baseCid.length, baseCid.length ? 'warn' : 'good'],
+    ['Ex-clientes', avulsosCid.length, ''],
+    ['Recebido em ' + mesNome(mesRef), money(recMes), 'good'],
   ]));
 
-  tela.appendChild(bloco('Cobranças', lista.length + ' em aberto'));
+  tela.appendChild(bloco('Cobranças', (cidadeAtr === 'TODAS' ? 'as duas cidades' : cidadeNome(cidadeAtr)) +
+    ' · ' + lista.length + ' em aberto · ' + money(totalGeral)));
   const fl = el('div', 'filters');
-  [['OLINDINA', 'Olindina'], ['NOVA SOURE', 'Nova Soure'], ['base', 'Só da base atual'], ['avulso', 'Só ex-clientes']]
-    .forEach(([f, rot]) => {
-      const b = el('button', 'chip' + (filtro === f ? ' on' : ''), rot);
-      b.onclick = () => { filtro = filtro === f ? null : f; render(); };
-      fl.appendChild(b);
-    });
-  const nv = el('button', 'chip', '+ Dívida avulsa'); nv.onclick = novoAtrasado; fl.appendChild(nv);
+  [['base', 'Só da base atual'], ['avulso', 'Só ex-clientes']].forEach(([f, rot]) => {
+    const b = el('button', 'chip' + (filtro === f ? ' on' : ''), rot);
+    b.onclick = () => { filtro = filtro === f ? null : f; render(); };
+    fl.appendChild(b);
+  });
+  const nv = el('button', 'chip', '+ Dívida avulsa'); nv.onclick = () => novoAtrasado(cidadeAtr);
+  fl.appendChild(nv);
   tela.appendChild(fl);
 
-  if (filtro === 'OLINDINA' || filtro === 'NOVA SOURE') lista = lista.filter(x => x.cidade === filtro);
-  else if (filtro === 'base') lista = lista.filter(x => x.tipo === 'cliente');
+  if (filtro === 'base') lista = lista.filter(x => x.tipo === 'cliente');
   else if (filtro === 'avulso') lista = lista.filter(x => x.tipo === 'avulso');
 
   const box = el('div', 'box');
@@ -1590,7 +1609,7 @@ function telaAtrasados() {
   lista.forEach(x => {
     const r = el('div', 'row atr');
     const n = el('div', 'nome', x.nome);
-    const partes = [cidadeNome(x.cidade)];
+    const partes = cidadeAtr === 'TODAS' ? [cidadeNome(x.cidade)] : [];
     if (x.tipo === 'cliente') {
       if (x.refs.length) partes.push(x.refs.length + ' ' + (x.refs.length === 1 ? 'mês' : 'meses') + ': ' + x.refs.map(mesNome).join(', '));
       const dv = x.avulsos.reduce((s2, a) => s2 + a.saldo, 0);
@@ -2332,11 +2351,12 @@ function abrirAtrasado(id) {
     await salvar(); abrirAtrasado(id); render();
   });
 }
-function novoAtrasado() {
-  modal('Novo devedor', [
+function novoAtrasado(cidade) {
+  const cid = (cidade && cidade !== 'TODAS') ? cidade : 'OLINDINA';
+  modal('Novo devedor' + (cidade && cidade !== 'TODAS' ? ' · ' + cidadeNome(cid) : ''), [
     { id: 'nome', rot: 'Nome', valor: '' },
     { id: 'valor', rot: 'Valor em aberto', mask: 'moeda', valor: '', ph: 'R$ 0,00' },
-    { id: 'cidade', tipo: 'select', rot: 'Cidade', valor: 'OLINDINA', opcoes: [['OLINDINA', 'Olindina'], ['NOVA SOURE', 'Nova Soure']] }
+    { id: 'cidade', tipo: 'select', rot: 'Cidade', valor: cid, opcoes: [['OLINDINA', 'Olindina'], ['NOVA SOURE', 'Nova Soure']] }
   ], async v => {
     if (!v.nome.trim()) { alert('Informe o nome.'); return true; }
     const val = desmascMoeda(v.valor);
@@ -2419,6 +2439,7 @@ async function testarConexao() {
 function marcarAba() { [...$('#tabs').children].forEach(x => x.classList.toggle('on', x.dataset.aba === aba)); }
 $('#tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (aba === 'OLINDINA' || aba === 'NOVA SOURE') cidadeAtr = aba;
   aba = b.dataset.aba; filtro = null; busca = ''; verEncerrados = verFila = verPrazo = false; ordem = null;
   marcarAba(); render();
 };
