@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF9F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Casa Cheia">
+<title>Casa Cheia · Gestão do restaurante</title>
+<meta name="claude:search" content="App de gestão para restaurante com três filiais: caixa por turno (almoço e noite), entradas, saídas, entregas, fechamento de caixa guiado e movimento por dia da semana e fim de semana. Visual claro com cor de vinho, feito para celular. Também conhecido como controle de caixa, fechamento de turno ou painel de filiais.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#FFF9F0;--card:#fff;--ink:#2A1720;--ink2:#54404A;--mute:#6F5D66;--line:#EADFD6;--soft:#F7EEE4;--wine:#7A1F3D;--rose:#F8E8ED;--ok:#006C10;--warn:#8A5200;--bad:#B4231F;
+--sf:-apple-system,BlinkMacSystemFont,"SF Pro Text",Geist,Inter,system-ui,sans-serif;--rd:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,Geist,Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--sf);-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}h1,h2,h3,p{margin:0}
+.i{width:22px;height:22px;flex:none;display:block}:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+.app{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 150px}
+.top{margin:0 2px 14px}.top p{color:var(--mute);font-size:15px}.top h1{font-size:31px;line-height:1.1;letter-spacing:-.028em;margin-top:2px}
+.fil{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:2px 16px}.fil::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;color:var(--ink2)}
+.chip.on{background:var(--wine);border-color:var(--wine);color:#fff}.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 2px #fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 8px 22px -18px rgba(80,30,40,.35)}
+.lab{color:var(--mute);font-size:14.5px;font-weight:500}.big{font:700 44px/1.05 var(--rd);letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:26px 2px 10px}.sec h2{font-size:20px;letter-spacing:-.02em}.sec button{border:0;background:none;color:var(--wine);font-weight:600;padding:10px 2px;font-size:15px}
+.rows{display:grid;gap:9px}
+.grade{width:100%;border-collapse:collapse;margin-top:14px;table-layout:fixed}.grade th{font-size:13.5px;color:var(--mute);font-weight:500;text-align:right;padding:4px 0}.grade th:first-child{text-align:left;width:33%}
+.grade td{border-top:1px solid var(--line);padding:0}.grade td>div,.grade td>button{display:block;width:100%;padding:11px 0;text-align:right;border:0;background:none;font:600 16px/1.2 var(--rd);font-variant-numeric:tabular-nums}
+.grade td:first-child>div{display:flex;align-items:center;gap:8px;text-align:left;font-family:var(--sf)}.grade small{display:block;font:500 12.5px var(--sf);margin-top:3px;color:var(--mute)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);text-align:left}
+.row b{display:block;font-weight:600;line-height:1.25}.row small{display:block;font-size:13.5px;color:var(--mute);margin-top:2px;font-weight:500}
+.row .r{text-align:right;font:700 16.5px/1.2 var(--rd);font-variant-numeric:tabular-nums;white-space:nowrap}.row .r small{font-family:var(--sf)}
+.tile{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--rose);color:var(--wine)}.tile .i{width:21px}
+.ok{color:var(--ok)!important}.warn{color:var(--warn)!important}.bad{color:var(--bad)!important}
+.al{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;width:100%;text-align:left;padding:13px 14px;border-radius:18px;border:1px solid #F0D9A8;background:#FFF4DA;font-weight:500;font-size:15px}.al .i{color:var(--warn)}.al>span:last-child{font-weight:600;color:var(--wine)}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}.li>b{flex:none;font:600 16px var(--rd);font-variant-numeric:tabular-nums}.li small{display:block;color:var(--mute);font-size:13.5px}.li.tot{font-weight:700}.li.tot>b{font-size:20px}.list{padding:3px 16px}
+.cta,.quiet,.danger{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:10px;padding:8px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;text-decoration:none;color:var(--ink)}
+.cta{background:var(--wine);border-color:var(--wine);color:#fff}.cta:disabled{opacity:.45}.danger{color:var(--bad)}
+.mini{min-height:44px;padding:0 14px;border-radius:13px;border:0;background:var(--wine);color:#fff;font-weight:600;font-size:14.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat b{display:block;white-space:nowrap;font:700 21px/1.1 var(--rd);letter-spacing:-.03em;margin-top:7px;font-variant-numeric:tabular-nums}
+.vazio{text-align:center;color:var(--mute);padding:24px 18px}.vazio b{display:block;color:var(--ink);margin-bottom:3px}
+.hm{display:grid;grid-template-columns:44px 1fr 1fr;gap:3px;margin-top:14px;font-size:14px}.hm>span{align-self:center;color:var(--mute);font-weight:600}.hm>span.h{text-align:center;padding-bottom:3px}
+.hm button{height:44px;border:0;border-radius:8px;font:600 15px var(--rd);font-variant-numeric:tabular-nums}
+.bar{display:grid;gap:5px;padding:9px 0}.bar>div{display:flex;justify-content:space-between;font-weight:500}.bar b{font:600 16px var(--rd)}.bar i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--c)}
+.dica{padding:13px 0;border-bottom:1px solid var(--line);font-size:15.5px}.dica:last-child{border:0}
+.dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,100%);padding:0 12px;display:flex;gap:9px;align-items:center;z-index:6}
+.tabs{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:66px;padding:5px;border-radius:24px;background:#fff;border:1px solid var(--line);box-shadow:0 14px 34px -14px rgba(80,30,40,.45)}
+.tab{display:grid;justify-items:center;align-content:center;gap:2px;border:0;background:none;border-radius:19px;color:var(--mute);font:600 11.5px var(--sf);padding:0}.tab.on{background:var(--rose);color:var(--wine)}
+.fab{width:64px;height:64px;flex:none;border-radius:24px;border:0;background:var(--wine);color:#fff;display:grid;place-items:center;box-shadow:0 14px 28px -12px rgba(122,31,61,.8)}.fab .i{width:28px;height:28px}
+.fade{position:fixed;inset:auto 0 0;height:110px;background:linear-gradient(rgba(255,249,240,0),var(--bg) 78%);pointer-events:none;z-index:5}
+.shade{position:fixed;inset:0;background:rgba(42,23,32,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}.shade.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);visibility:hidden;width:min(480px,100%);max-height:92vh;max-height:92dvh;overflow:auto;padding:14px 16px calc(20px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--bg);transition:transform .4s cubic-bezier(.22,1,.36,1),visibility .4s;z-index:21}.sheet.open{transform:translate(-50%,0);visibility:visible}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.sh h2{font-size:22px;letter-spacing:-.02em;line-height:1.2}.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;flex:none}.x .i{width:18px}
+.fld{display:grid;gap:1px;margin-bottom:8px;padding:9px 14px;border-radius:15px;border:1px solid var(--line);background:var(--card)}.fld:focus-within{border-color:var(--wine)}.fld span{font-size:13.5px;color:var(--mute);font-weight:500}.fld input,.fld select{width:100%;border:0;outline:0;background:none;padding:3px 0;font-weight:600;font-size:17px}.fld input::placeholder{color:#A5959C;font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;margin-bottom:9px}.seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.seg span{display:grid;place-items:center;text-align:center;min-height:46px;padding:2px 4px;border-radius:13px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14.5px;line-height:1.15}.seg input:checked+span{background:var(--wine);border-color:var(--wine);color:#fff}.seg input:focus-visible+span{outline:2px solid var(--wine);outline-offset:2px}
+.pas{display:flex;gap:6px;margin:0 0 14px}.pas i{flex:1;height:5px;border-radius:9px;background:var(--line)}.pas i.on{background:var(--wine)}
+.ban{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-180%);width:min(410px,calc(100% - 20px));padding:14px 18px;border-radius:18px;background:var(--ink);color:#fff;font-weight:600;font-size:15px;text-align:center;transition:transform .4s cubic-bezier(.22,1,.36,1);z-index:30}.ban.show{transform:translate(-50%,0)}.ban.mau{background:var(--bad)}
+@media(min-width:900px){.app{max-width:940px}.w2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.rows{grid-template-columns:1fr 1fr}.sheet .rows{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.800 2.600 10.600a1 1 0 0 0 .64 1.770H4.500V19a2 2 0 0 0 2 2h3.200v-5.200a1 1 0 0 1 1-1h2.600a1 1 0 0 1 1 1V21h3.200a2 2 0 0 0 2-2v-6.630h1.260a1 1 0 0 0 .64-1.770z"/></symbol>
+<symbol id="i-caixa" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm8 3.800a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400zM5.800 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm12.400 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></symbol>
+<symbol id="i-moto" viewBox="0 0 24 24"><path fill="currentColor" d="M2 6.500A1.500 1.500 0 0 1 3.500 5h9A1.500 1.500 0 0 1 14 6.500V16H9.900a3 3 0 0 0-5.800 0H3.500A1.500 1.500 0 0 1 2 14.500zM15.500 8.500h2.700a2 2 0 0 1 1.700.94l1.800 2.900a2 2 0 0 1 .3 1.060V14.500A1.500 1.500 0 0 1 20.500 16h-.6a3 3 0 0 0-4.400-1.800z"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="17" cy="17" r="2" fill="currentColor"/></symbol>
+<symbol id="i-mov" viewBox="0 0 24 24"><rect x="3" y="12" width="4.800" height="9" rx="1.600" fill="currentColor"/><rect x="9.600" y="3" width="4.800" height="18" rx="1.600" fill="currentColor"/><rect x="16.200" y="8" width="4.800" height="13" rx="1.600" fill="currentColor"/></symbol>
+<symbol id="i-aj" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.300" stroke-linecap="round" d="M4 7h9m6 0h1M4 17h1m6 0h9"/><circle cx="16" cy="7" r="2.700" fill="currentColor"/><circle cx="8" cy="17" r="2.700" fill="currentColor"/></symbol>
+<symbol id="i-mais" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.600" stroke-linecap="round" d="M12 4.500v15M4.500 12h15"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.600" stroke-linecap="round" d="m5.500 5.500 13 13m0-13-13 13"/></symbol>
+<symbol id="i-in" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" d="M12 4v13m-5.500-5.500L12 17l5.500-5.500M5 21h14"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" d="M12 17V4M6.500 9.500 12 4l5.500 5.500M5 21h14"/></symbol>
+<symbol id="i-al" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M10.300 3.500a2 2 0 0 1 3.400 0l8 14a2 2 0 0 1-1.700 3H4a2 2 0 0 1-1.700-3zM12 8a1.200 1.200 0 0 0-1.200 1.200v4a1.200 1.200 0 0 0 2.400 0v-4A1.200 1.200 0 0 0 12 8zm0 7.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z"/></symbol>
+</defs></svg>
+<main class="app" id="app"></main>
+<div class="fade"></div><nav class="dock"><div class="tabs" id="tabs"></div><button class="fab" data-a="novo" aria-label="Lançar"><svg class="i"><use href="#i-mais"/></svg></button></nav>
+<div class="shade" id="shade" data-a="fechar"></div><section class="sheet" id="sheet" role="dialog" aria-modal="true"></section><div class="ban" id="ban" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`,brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),int=n=>Math.round(n||0).toLocaleString('pt-BR');
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100,soma=(l,f)=>l.reduce((a,x)=>a+(+f(x)||0),0),uid=()=>crypto.randomUUID();
+const num=s=>{s=String(s??'').replace(/[^\d.,]/g,'');if(!s)return null;s=s.includes(',')?s.replace(/\./g,'').replace(',','.'):/^\d{1,3}(\.\d{3})+$/.test(s)?s.replace(/\./g,''):s;return isNaN(+s)?null:+s};
+const dk=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')},pd=k=>new Date(k+'T12:00'),mais=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return dk(d)};
+/* O movimento da noite pode passar da meia-noite: até as 5h ainda conta como o dia anterior */
+const hoje=()=>dk(Date.now()-5*36e5),perAgora=()=>{const h=new Date().getHours();return h>=5&&h<16?'almoco':'noite'};
+const hora=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),dia=k=>pd(k).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','');
+const PER={almoco:'Almoço',noite:'Noite'},FM={dinheiro:'Dinheiro',pix:'Pix',cartao:'Cartão',app:'App de entrega'},ORI={salao:'Salão',balcao:'Balcão',app:'App de entrega'};
+const SAI=['Fornecedor','Motoboy','Vale de funcionário','Diária extra','Manutenção','Outros','Sangria (guardar dinheiro)'],SANG=SAI[6],SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],SEML=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const EST={preparo:'Em preparo',rua:'Na rua',entregue:'Entregue',cancelada:'Cancelada'};
+
+/* ---------- dados (demonstração, guardados neste aparelho) ---------- */
+const CH='casacheia-v1';let S,tab='hoje',fsel='',volta=null,cont=null;
+const salvar=()=>{try{localStorage.setItem(CH,JSON.stringify({d:hoje(),p:perAgora(),S}))}catch(e){}};
+function semear(novo){
+  if(!novo)try{const s=JSON.parse(localStorage.getItem(CH));if(s?.d===hoje()&&s.p===perAgora()){S=s.S;return}}catch(e){}
+  let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,v=(a,b)=>r2(Math.round((a+rnd()*(b-a))*2)/2);
+  S={quem:'',filiais:[{id:'f1',nome:'Centro',c:'#1D5FD1',fundo:200},{id:'f2',nome:'Praia',c:'#E8590C',fundo:300},{id:'f3',nome:'Shopping',c:'#0B8A6A',fundo:200}],turnos:[]};
+  /* média por dia da semana [almoço, noite], de domingo a sábado */
+  const B={f1:[[2900,1500],[1900,900],[2000,1000],[2100,1150],[2200,1500],[2500,2700],[2600,3100]],f2:[[4300,2300],[900,800],[950,900],[1100,1050],[1200,1500],[1900,3400],[3900,4600]],f3:[[2700,2300],[1500,1300],[1500,1400],[1600,1500],[1700,1800],[1900,2700],[2800,3300]]};
+  const NM=['Marina','Seu Jorge','Paula','Rafael','Dona Lúcia','Bruno','Carla'],RU=['Rua das Flores, 82','Av. Principal, 410','Rua do Sol, 15','Travessa Nova, 7','Rua da Igreja, 233'],MT=['Motoboy 1','Motoboy 2'];
+  for(let o=35;o>=0;o--){const k=mais(hoje(),-o),w=pd(k).getDay();
+    for(const f of S.filiais)for(const p of ['almoco','noite']){if(!o&&p==='noite'&&perAgora()==='almoco')continue;
+      const vivo=!o&&p===perAgora(),alvo=B[f.id][w][p==='noite'?1:0]*(.86+rnd()*.28)*(vivo?.55:1),ini=vivo?Date.now()-2.5*36e5:+new Date(k+(p==='noite'?'T18:00':'T11:00')),q=t=>new Date(ini+t*(vivo?2.3:4)*36e5).toISOString();
+      const t={id:uid(),filial:f.id,data:k,per:p,fundo:f.fundo,aberto_em:q(0),status:'aberto',lanc:[],ent:[]},di=vivo?6:1;
+      [['salao','cartao',.36],['salao','pix',.2],['salao','dinheiro',.15],['balcao','pix',.06],['app','app',.11]].forEach(([or,fm,x])=>{for(let i=0;i<(or==='salao'&&vivo?3:1);i++)t.lanc.push({id:uid(),tipo:'entrada',origem:or,forma:fm,valor:r2(Math.round(alvo*x/(or==='salao'&&vivo?3:1)*(.8+rnd()*.4)*10)/10),em:q(rnd()*.9)})});
+      const ne=vivo?5:3;for(let i=0;i<ne;i++){const st=vivo?['entregue','entregue','rua','rua','preparo'][i]:'entregue';t.ent.push({id:uid(),cliente:NM[Math.floor(rnd()*7)],end:RU[Math.floor(rnd()*5)],valor:Math.round(alvo*.12/ne),taxa:6,forma:['pix','dinheiro','cartao'][i%3],moto:st==='preparo'?'':MT[i%2],status:st,em:vivo?new Date(Date.now()-[95,70,52,24,9][i]*6e4).toISOString():q(rnd())})}
+      t.lanc.push({id:uid(),tipo:'saida',cat:'Motoboy',forma:'dinheiro',valor:w%6?50:80,desc:'Diária',em:q(.5)});if(rnd()<.4||vivo)t.lanc.push({id:uid(),tipo:'saida',cat:'Fornecedor',forma:rnd()<.5?'pix':'dinheiro',valor:v(60,190),desc:['Hortifruti','Gelo','Gás','Bebidas'][Math.floor(rnd()*4)],em:q(.3)});
+      t.lanc.sort((a,b)=>a.em<b.em?1:-1);
+      /* deixa um caixa de ontem sem fechar, para mostrar o aviso */
+      if(!vivo&&!(o===1&&p==='noite'&&f.id==='f3')){const e=conta(t).esp,d=rnd()<.13?-v(5,40):rnd()<.08?v(2,15):0;Object.assign(t,{status:'fechado',contado:{...e,dinheiro:r2(e.dinheiro+d)},dif:r2(d),obs:d?'Diferença no troco':'',fechado_em:q(1.05)})}
+      S.turnos.push(t)}}
+}
+/* Conta do turno. Entrega só vira venda quando é entregue; sangria sai da gaveta, mas não é gasto. */
+function conta(t){const f={dinheiro:0,pix:0,cartao:0,app:0};let sai=0,sang=0,saiD=0;
+  t.lanc.forEach(l=>{if(l.tipo==='entrada')f[l.forma]+=l.valor;else{l.cat===SANG?sang+=l.valor:sai+=l.valor;if(l.forma==='dinheiro')saiD+=l.valor}});
+  const e=t.ent.filter(e=>e.status==='entregue');e.forEach(x=>f[x.forma]+=x.valor+x.taxa);
+  for(const k in f)f[k]=r2(f[k]);
+  return{f,vendas:r2(f.dinheiro+f.pix+f.cartao+f.app),sai:r2(sai),sang:r2(sang),nEnt:e.length,vEnt:r2(soma(e,x=>x.valor+x.taxa)),esp:{...f,dinheiro:r2(t.fundo+f.dinheiro-saiD)}}}
+const F=id=>S.filiais.find(f=>f.id===id),T=id=>S.turnos.find(t=>t.id===id),dono=()=>!S.quem,atual=()=>S.quem||fsel,vis=()=>S.filiais.filter(f=>!atual()||f.id===atual());
+const acha=(f,k,p)=>S.turnos.find(t=>t.filial===f&&t.data===k&&t.per===p),pend=t=>t.ent.filter(e=>e.status==='preparo'||e.status==='rua');
+const nomeT=t=>`${F(t.filial).nome} · ${PER[t.per]}`,min=e=>Math.floor((Date.now()-new Date(e.em))/6e4);
+
+/* ---------- telas ---------- */
+const filtro=()=>dono()?`<div class="fil"><button class="chip ${fsel?'':'on'}" data-a="fil" data-v="">Todas</button>${S.filiais.map(f=>`<button class="chip ${fsel===f.id?'on':''}" data-a="fil" data-v="${f.id}"><i class="dot" style="--c:${f.c}"></i>${esc(f.nome)}</button>`).join('')}</div>`:'';
+const topo=(a,b,semF)=>`<div class="top"><p>${a}</p><h1>${b}</h1></div>${semF?'':filtro()}`,sec=(t,b='')=>`<div class="sec"><h2>${t}</h2>${b}</div>`,vazio=(a,b)=>`<div class="card vazio"><b>${a}</b>${b}</div>`;
+const lEnt=(t,e)=>{const m=min(e),ab=e.status==='preparo'||e.status==='rua';return`<div class="row"><span class="tile">${ic('moto')}</span><button data-a="ent" data-v="${t.id}|${e.id}" style="border:0;background:none;text-align:left;padding:0"><b>${esc(e.cliente)} · ${brl(e.valor+e.taxa)}</b><small>${esc(e.end)}</small><small class="${ab&&m>=45?'bad':''}">${EST[e.status]}${e.moto?' · '+esc(e.moto):''}${ab?` · há ${m} min`:''}${atual()?'':' · '+esc(F(t.filial).nome)}</small></button>${ab?`<button class="mini" data-a="${e.status==='preparo'?'sair':'entregou'}" data-v="${t.id}|${e.id}">${e.status==='preparo'?'Saiu':'Entregue'}</button>`:''}</div>`};
+const lTurno=t=>{const c=conta(t);return`<button class="row" data-a="turno" data-v="${t.id}"><i class="dot" style="--c:${F(t.filial).c}"></i><div><b>${esc(nomeT(t))}</b><small>${dia(t.data)}</small></div><div class="r">${brl(c.vendas)}<small class="${t.status!=='fechado'?'warn':t.dif<0?'bad':t.dif>0?'warn':'ok'}">${t.status!=='fechado'?'Aberto':t.dif<0?'Faltou '+brl(-t.dif):t.dif>0?'Sobrou '+brl(t.dif):'Caixa certo'}</small></div></button>`};
+function vHoje(){const k=hoje(),fs=vis(),ts=S.turnos.filter(t=>t.data===k&&fs.some(f=>f.id===t.filial)),cs=ts.map(conta),ven=soma(cs,c=>c.vendas),w=pd(k).getDay();
+  const velhos=S.turnos.filter(t=>t.status==='aberto'&&t.data<k&&fs.some(f=>f.id===t.filial)),atr=ts.flatMap(t=>pend(t).filter(e=>min(e)>=45).map(e=>[t,e]));
+  const cel=(f,p)=>{const t=acha(f.id,k,p);if(!t)return`<div class="lab" style="font-weight:500">–<small>${p==='noite'&&perAgora()==='almoco'?'Mais tarde':'Sem caixa'}</small></div>`;return`<button data-a="turno" data-v="${t.id}">${int(conta(t).vendas)}<small class="${t.status==='fechado'?'ok':'warn'}">${t.status==='fechado'?'Fechado':'Aberto'}</small></button>`};
+  return topo(pd(k).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),dono()?'Hoje':esc(F(S.quem).nome))+
+  (velhos.length||atr.length?`<div class="rows" style="margin-bottom:12px">${velhos.map(t=>`<button class="al" data-a="turno" data-v="${t.id}">${ic('al')}<span>${esc(nomeT(t))} de ${dia(t.data)} ficou sem fechar</span><span>Ver</span></button>`).join('')}${atr.length?`<button class="al" data-a="tab" data-v="ent">${ic('al')}<span>${atr.length===1?'1 entrega com':atr.length+' entregas com'} mais de 45 min</span><span>Ver</span></button>`:''}</div>`:'')+
+  `<div class="w2"><div class="card"><div class="lab">Vendido hoje${fs.length>1?' nas '+fs.length+' filiais':''}</div><div class="big">${brl(ven)}</div><div class="cap">${w===0||w===6?'Fim de semana':'Dia de semana'}: a média de ${SEML[w]} é ${brl(mediaDia(w))}</div>
+  <table class="grade"><thead><tr><th>Filial</th><th>Almoço</th><th>Noite</th></tr></thead><tbody>${fs.map(f=>`<tr><td><div><i class="dot" style="--c:${f.c}"></i>${esc(f.nome)}</div></td><td>${cel(f,'almoco')}</td><td>${cel(f,'noite')}</td></tr>`).join('')}</tbody></table><p class="cap">Valores em reais. Toque para abrir o caixa.</p></div>
+  <div class="two" style="margin-top:9px"><div class="card stat"><span class="lab">Saídas</span><b>${brl(soma(cs,c=>c.sai))}</b></div><div class="card stat"><span class="lab">Vendas menos saídas</span><b>${brl(ven-soma(cs,c=>c.sai))}</b></div><div class="card stat"><span class="lab">Entregas feitas</span><b>${soma(cs,c=>c.nEnt)}</b></div><div class="card stat"><span class="lab">Vendido em entregas</span><b>${brl(soma(cs,c=>c.vEnt))}</b></div></div></div>`}
+function vCaixa(){const fs=vis(),k=hoje(),ab=S.turnos.filter(t=>t.status==='aberto'&&fs.some(f=>f.id===t.filial)).sort((a,b)=>a.data<b.data?-1:1),sem=fs.filter(f=>!acha(f.id,k,perAgora()));
+  const fe=S.turnos.filter(t=>t.status==='fechado'&&fs.some(f=>f.id===t.filial)).sort((a,b)=>b.fechado_em<a.fechado_em?-1:1).slice(0,dono()?12:6);
+  return topo('Um caixa para cada filial e turno','Caixa')+(ab.length?sec('Abertos')+`<div class="rows">${ab.map(lTurno).join('')}</div>`:'')+sem.map(f=>`<button class="cta" data-a="abrir" data-v="${f.id}">Abrir caixa: ${esc(f.nome)}, ${PER[perAgora()].toLowerCase()}</button>`).join('')+
+  sec('Fechados')+(fe.length?`<div class="rows">${fe.map(lTurno).join('')}</div>`:vazio('Nenhum fechamento ainda','Os caixas fechados aparecem aqui.'))}
+function vEnt(){const fs=vis(),ts=S.turnos.filter(t=>fs.some(f=>f.id===t.filial)&&(t.data===hoje()||pend(t).length)),l=ts.flatMap(t=>t.ent.map(e=>[t,e])),g=s=>l.filter(x=>x[1].status===s).sort((a,b)=>a[1].em<b[1].em?-1:1),m={};
+  g('entregue').forEach(([,e])=>{const x=m[e.moto||'Sem nome']??={n:0,t:0};x.n++;x.t+=e.taxa});const bl=(s,v)=>{const x=g(s);return sec(`${EST[s]} (${x.length})`)+(x.length?`<div class="rows">${x.map(a=>lEnt(...a)).join('')}</div>`:vazio(v,''))};
+  return topo(`${g('entregue').length} entregues hoje`,'Entregas')+`<button class="cta" style="margin-top:0" data-a="novaent">Nova entrega</button>`+bl('preparo','Nada em preparo')+bl('rua','Ninguém na rua')+(Object.keys(m).length?sec('Por motoboy hoje')+`<div class="card list">${Object.entries(m).map(([n,x])=>`<div class="li"><span>${esc(n)}<small>${x.n} ${x.n===1?'entrega':'entregas'}</small></span><b>${brl(x.t)} em taxas</b></div>`).join('')}</div>`:'')}
+/* Movimento: médias das últimas 4 semanas completas, sem contar hoje */
+const base=()=>{const a=mais(hoje(),-28),ids=vis().map(f=>f.id);return S.turnos.filter(t=>t.data>=a&&t.data<hoje()&&ids.includes(t.filial)).map(t=>({t,w:pd(t.data).getDay(),v:conta(t).vendas}))};
+const nDias=(b,w)=>new Set(b.filter(x=>x.w===w).map(x=>x.t.data)).size||1,med=(b,w,p)=>soma(b.filter(x=>x.w===w&&(!p||x.t.per===p)),x=>x.v)/nDias(b,w);
+const mediaDia=w=>med(base(),w);
+function vMov(){const b=base();if(!b.length)return topo('Últimas 4 semanas','Análise')+vazio('Ainda sem histórico','Feche alguns caixas para ver o movimento.');
+  const ord=[1,2,3,4,5,6,0],cs=ord.flatMap(w=>['almoco','noite'].map(p=>({w,p,v:med(b,w,p)}))),mx=Math.max(1,...cs.map(c=>c.v)),mn=Math.min(...cs.map(c=>c.v)),top=[...cs].sort((a,b)=>b.v-a.v),fds=(med(b,6)+med(b,0))/2,sem=soma([1,2,3,4,5],w=>med(b,w))/5,tot=soma(b,x=>x.v);
+  const fb=vis().map(f=>({f,v:soma(b.filter(x=>x.t.filial===f.id),x=>x.v),d:soma(b.filter(x=>x.t.filial===f.id&&x.t.status==='fechado'),x=>x.t.dif)})).sort((a,b)=>b.v-a.v),mf=Math.max(1,...fb.map(x=>x.v)),nm=c=>`${SEML[c.w]} ${c.p==='noite'?'à noite':'no almoço'}`,cor=v=>12+88*(v-mn)/(mx-mn||1),pFds=soma(b.filter(x=>x.w===0||x.w===6),x=>x.v)/tot*100;
+  return topo('Últimas 4 semanas','Análise')+`<div class="w2"><div class="card"><div class="lab">Horário mais forte</div><div style="font:700 27px/1.15 var(--rd);letter-spacing:-.02em;margin-top:4px">${nm(top[0])[0].toUpperCase()+nm(top[0]).slice(1)}</div><div class="cap">Venda média por turno, em reais. Quanto mais escuro, mais movimento.</div>
+  <div class="hm"><span></span><span class="h">Almoço</span><span class="h">Noite</span>${ord.map(w=>`<span>${SEM[w]}</span>`+cs.filter(c=>c.w===w).map(c=>`<button data-a="cel" data-v="${w}|${c.p}" aria-label="${nm(c)}: ${brl(c.v)}" style="background:color-mix(in srgb,#7A1F3D ${cor(c.v)}%,#fff);color:${cor(c.v)>48?'#fff':'#2A1720'}">${int(c.v)}</button>`).join('')).join('')}</div></div>
+  <div><div class="two" style="margin-top:9px"><div class="card stat"><span class="lab">Sábado ou domingo</span><b>${brl(fds)}</b><div class="cap">média por dia</div></div><div class="card stat"><span class="lab">Segunda a sexta</span><b>${brl(sem)}</b><div class="cap">média por dia</div></div></div>
+  <div class="card list" style="margin-top:9px"><div class="dica">Um dia de fim de semana vende <b>${(fds/(sem||1)).toFixed(1).replace('.',',')} vezes</b> um dia de semana. Sábado e domingo somam <b>${Math.round(pFds)}%</b> das vendas.</div><div class="dica">Reforce equipe e compras para <b>${nm(top[0])}</b> e <b>${nm(top[1])}</b>.</div><div class="dica">O turno mais fraco é <b>${nm(top.at(-1))}</b>: bom para folga ou promoção.</div></div>
+  ${fb.length>1?sec('Vendas por filial')+`<div class="card">${fb.map(x=>`<div class="bar"><div><span>${esc(x.f.nome)}</span><b>${brl(x.v)}</b></div><i style="--c:${x.f.c};width:${x.v/mf*100}%"></i></div>`).join('')}</div>`:''}
+  ${sec('Diferenças de caixa')}<div class="card list">${fb.map(x=>`<div class="li">${esc(x.f.nome)}<b class="${x.d<0?'bad':x.d>0?'warn':'ok'}">${x.d<0?'faltou '+brl(-x.d):x.d>0?'sobrou '+brl(x.d):'zerado'}</b></div>`).join('')}</div></div></div>`}
+function vAj(){return topo('Demonstração com dados de exemplo','Ajustes',1)+`<div class="lab" style="margin:0 4px 8px">Ver o app como</div><div class="rows"><button class="row" data-a="quem" data-v=""><span class="tile">${ic('home')}</span><div><b>Dono</b><small>Vê as três filiais e a análise</small></div><span class="r ok">${dono()?'Atual':''}</span></button>${S.filiais.map(f=>`<button class="row" data-a="quem" data-v="${f.id}"><i class="dot" style="--c:${f.c}"></i><div><b>Caixa: ${esc(f.nome)}</b><small>Vê só esta filial</small></div><span class="r ok">${S.quem===f.id?'Atual':''}</span></button>`).join('')}</div>`+
+  (dono()?sec('Filiais')+`<form data-f="fil" class="card">${S.filiais.map(f=>`<div class="two" style="grid-template-columns:1.6fr 1fr">${cp('n_'+f.id,'Nome',f.nome,'required maxlength="18"')}${cp('t_'+f.id,'Troco inicial',f.fundo.toLocaleString('pt-BR',{minimumFractionDigits:2}),DC)}</div>`).join('')}<button class="cta">Salvar filiais</button></form>`:'')+`<button class="quiet" style="margin-top:22px" data-a="zerar">Restaurar demonstração</button>`}
+function render(){const tb=[['hoje','Hoje','home'],['caixa','Caixa','caixa'],['ent','Entregas','moto'],...(dono()?[['mov','Análise','mov']]:[]),['aj','Ajustes','aj']];if(!tb.some(t=>t[0]===tab))tab='hoje';
+  $('#app').innerHTML={hoje:vHoje,caixa:vCaixa,ent:vEnt,mov:vMov,aj:vAj}[tab]();$('#tabs').innerHTML=tb.map(t=>`<button class="tab ${tab===t[0]?'on':''}" ${tab===t[0]?'aria-current="page"':''} data-a="tab" data-v="${t[0]}">${ic(t[2])}${t[1]}</button>`).join('')}
+
+/* ---------- folhas ---------- */
+const DC='inputmode="decimal"';
+const cp=(n,l,v='',x='')=>`<label class="fld"><span>${l}</span><input name="${n}" value="${esc(v)}" autocomplete="off" ${x}></label>`;
+const sel=(n,l,o,v)=>`<label class="fld"><span>${l}</span><select name="${n}">${o.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
+const seg=(n,o,v,c)=>`<div class="seg" style="--n:${c||Object.keys(o).length}">${Object.entries(o).map(([k,t])=>`<label><input type="radio" name="${n}" value="${esc(k)}" ${k===v?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+function abre(t,h){const s=$('#sheet');if(!s.classList.contains('open'))volta=document.activeElement;s.innerHTML=`<div class="sh"><h2>${t}</h2><button class="x" data-a="fechar" aria-label="Fechar">${ic('x')}</button></div>${h}`;s.scrollTop=0;s.classList.add('open');$('#shade').classList.add('open');document.body.style.overflow='hidden';s.querySelector('.x').focus({preventScroll:true})}
+function fecha(){$('#sheet').classList.remove('open');$('#shade').classList.remove('open');document.body.style.overflow='';if(volta?.isConnected)volta.focus({preventScroll:true})}
+let bt;function aviso(m,mau){const b=$('#ban');b.textContent=m;b.className='ban show'+(mau?' mau':'');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('show'),mau?4200:2400)}
+const feito=(m)=>{salvar();render();if(m)aviso(m)};
+/* Em qual caixa lançar: só os abertos; se houver mais de um, a pessoa escolhe */
+const abertos=()=>S.turnos.filter(t=>t.status==='aberto'&&vis().some(f=>f.id===t.filial)).sort((a,b)=>a.data<b.data?1:-1);
+const ondeH=v=>{const l=abertos();return l.length>1?sel('t','Caixa',l.map(t=>[t.id,nomeT(t)+(t.data===hoje()?'':' de '+dia(t.data))]),v):`<input type="hidden" name="t" value="${l[0].id}"><p class="lab" style="margin:-4px 2px 10px">${esc(nomeT(l[0]))}</p>`};
+const temCaixa=()=>{if(abertos().length)return true;fecha();tab='caixa';render();aviso('Abra um caixa primeiro',1);return false};
+function fNovo(v=''){if(!temCaixa())return;abre('O que você quer lançar?',`<div class="rows">${[['entrada','in','Entrada','Venda do salão, do balcão ou do app'],['saida','out','Saída','Fornecedor, motoboy, vale, sangria'],['novaent','moto','Entrega','Pedido para levar ao cliente']].map(x=>`<button class="row" data-a="${x[0]}" data-v="${v}"><span class="tile">${ic(x[1])}</span><div><b>${x[2]}</b><small>${x[3]}</small></div></button>`).join('')}</div>`)}
+function fTurno(id){const t=T(id);if(!t)return;const c=conta(t),ab=t.status==='aberto',ve=dono()||!ab,li=(a,b,x='')=>`<div class="li ${x}">${a}<b>${b}</b></div>`;
+  const df=(t,k)=>{const d=r2(t.contado[k]-c.esp[k]);return d?`<small class="${d<0?'bad':'warn'}">${d<0?'faltou':'sobrou'} ${brl(Math.abs(d))}</small>`:'<small class="ok">confere</small>'};
+  abre(esc(nomeT(t)),`<p class="lab" style="margin:-8px 2px 12px">${dia(t.data)} · aberto às ${hora(t.aberto_em)}${ab?'':' · fechado às '+hora(t.fechado_em)}</p><div class="card list">${Object.entries(FM).map(([k,n])=>li(n,brl(c.f[k]))).join('')}${li('Vendas',brl(c.vendas),'tot')}</div>
+  <div class="card list" style="margin-top:9px">${li('Troco inicial',brl(t.fundo))}${li('Saídas',brl(c.sai))}${c.sang?li('Sangria',brl(c.sang)):''}${ve?li('Deve ter na gaveta',brl(c.esp.dinheiro),'tot'):''}</div>
+  ${ab?`<button class="cta" data-a="fechar1" data-v="${id}">Fechar caixa</button><button class="quiet" data-a="novo" data-v="${id}">Lançar neste caixa</button>`:`${sec('Conferência')}<div class="card list">${Object.entries(FM).map(([k,n])=>li(`<span>${n}${df(t,k)}</span>`,brl(t.contado[k]))).join('')}${t.obs?`<div class="li">${esc(t.obs)}</div>`:''}</div><a class="cta" target="_blank" rel="noopener" href="${esc('https://wa.me/?text='+encodeURIComponent(resumo(t)))}">Enviar resumo no WhatsApp</a>${dono()?`<button class="quiet" data-a="conf" data-n="reabrir" data-v="${id}">Reabrir caixa</button>`:''}`}
+  ${sec('Lançamentos')}<div class="card list">${t.lanc.map(l=>`<div class="li"><span>${l.tipo==='entrada'?ORI[l.origem]:esc(l.cat)}<small>${hora(l.em)} · ${FM[l.forma]}${l.desc?' · '+esc(l.desc):''}</small></span><span style="display:flex;align-items:center;gap:6px"><b class="${l.tipo==='saida'?'bad':''}">${l.tipo==='saida'?'− ':''}${brl(l.valor)}</b>${ab?`<button class="x" style="background:none" data-a="conf" data-n="apaga" data-v="${id}|${l.id}" aria-label="Apagar lançamento">${ic('x')}</button>`:''}</span></div>`).join('')||'<div class="li">Nada lançado ainda</div>'}${c.nEnt?`<div class="li"><span>Entregas concluídas<small>${c.nEnt} no turno</small></span><b>${brl(c.vEnt)}</b></div>`:''}</div>`)}
+const resumo=t=>{const c=conta(t);return`*Fechamento ${nomeT(t)}* (${dia(t.data)})\nVendas: ${brl(c.vendas)}\n`+Object.entries(FM).map(([k,n])=>`${n}: ${brl(c.f[k])}`).join('\n')+`\nEntregas: ${c.nEnt}\nSaídas: ${brl(c.sai)}${c.sang?`\nSangria: ${brl(c.sang)}`:''}\nCaixa: ${t.dif<0?'faltou '+brl(-t.dif):t.dif>0?'sobrou '+brl(t.dif):'certo'}${t.obs?'\nObs.: '+t.obs:''}`};
+/* fechamento em 3 passos: entregas, contagem, conferência */
+const passo=n=>`<div class="pas" aria-label="Passo ${n} de 3">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+function fFechar(id){const t=T(id),p=pend(t);if(cont?.id!==id)cont={id,v:{}};
+  if(p.length){abre('Fechar: entregas',passo(1)+`<p class="lab" style="margin:0 2px 12px">Resolva as entregas que ainda estão em aberto neste turno.</p><div class="rows">${p.map(e=>lEnt(t,e)).join('')}</div>`);return}
+  abre('Fechar: contagem',passo(2)+`<p class="lab" style="margin:0 2px 12px">Conte a gaveta, com o troco inicial junto, e copie os totais da maquininha e do app. O sistema mostra a conferência depois.</p><form data-f="conta" data-v="${id}">${cp('dinheiro','Dinheiro na gaveta',cont.v.dinheiro,DC+' required placeholder="0,00"')}${cp('pix','Total em Pix',cont.v.pix,DC+' required placeholder="0,00"')}${cp('cartao','Total da maquininha',cont.v.cartao,DC+' required placeholder="0,00"')}${cp('app','Total do app de entrega',cont.v.app,DC+' required placeholder="0,00"')}<button class="cta">Conferir</button></form>`)}
+function fConf(){const t=T(cont.id),e=conta(t).esp,d=soma(Object.keys(FM),k=>cont.n[k]-e[k]),td=r2(d),alg=Object.keys(FM).some(k=>r2(cont.n[k]-e[k]));
+  abre('Fechar: conferência',passo(3)+`<div class="card" style="text-align:center;margin-bottom:9px"><div class="lab">${alg?'Diferença total':'Resultado'}</div><div class="big ${td<0?'bad':alg?'warn':'ok'}" style="font-size:34px">${!alg?'Caixa certo':td<0?'Faltou '+brl(-td):td>0?'Sobrou '+brl(td):'Compensou'}</div></div><div class="card list">${Object.entries(FM).map(([k,n])=>{const x=r2(cont.n[k]-e[k]);return`<div class="li"><span>${n}<small>sistema ${brl(e[k])} · contado ${brl(cont.n[k])}</small></span><b class="${x<0?'bad':x>0?'warn':'ok'}">${x?(x<0?'− ':'+ ')+brl(Math.abs(x)):'Certo'}</b></div>`}).join('')}</div><form data-f="encerra" style="margin-top:9px">${alg?cp('obs','O que aconteceu?','','required placeholder="Ex.: troco errado, venda não lançada"'):cp('obs','Observação (opcional)')}<button class="cta">Encerrar caixa</button></form><button class="quiet" data-a="fechar1" data-v="${t.id}">Contar de novo</button>`)}
+const achaE=v=>{const [a,b]=v.split('|'),t=T(a);return[t,t.ent.find(e=>e.id===b)]};
+function fEnt(v){const [t,e]=achaE(v),ab=e.status==='preparo'||e.status==='rua';abre(esc(e.cliente),`<div class="card list"><div class="li">Situação<b>${EST[e.status]}</b></div><div class="li"><span>Endereço<small>${esc(e.end)}</small></span></div><div class="li">Pedido<b>${brl(e.valor)}</b></div><div class="li">Taxa de entrega<b>${brl(e.taxa)}</b></div><div class="li">Pagamento<b>${FM[e.forma]}</b></div>${e.moto?`<div class="li">Motoboy<b>${esc(e.moto)}</b></div>`:''}<div class="li">Pedido às<b>${hora(e.em)}</b></div></div>${ab?`<button class="cta" data-a="${e.status==='preparo'?'sair':'entregou'}" data-v="${v}">${e.status==='preparo'?'Saiu para entrega':'Marcar como entregue'}</button><button class="danger" data-a="conf" data-n="cancEnt" data-v="${v}">Cancelar entrega</button>`:''}`)}
+const motos=()=>[...new Set(S.turnos.slice(-60).flatMap(t=>t.ent.map(e=>e.moto)).filter(Boolean))].sort();
+/* depois de mexer numa entrega: se o fechamento estava aberto, continua nele */
+const segue=t=>{if($('#sheet').classList.contains('open')&&cont?.id===t.id&&$('#sheet .pas'))fFechar(t.id);else fecha()};
+const cel=v=>{const [w,p]=v.split('|'),b=base().filter(x=>x.w===+w&&x.t.per===p);abre(`${SEM[w]} · ${PER[p]}`,`<div class="card list">${vis().map(f=>{const l=b.filter(x=>x.t.filial===f.id);return`<div class="li"><span style="display:flex;align-items:center;gap:9px"><i class="dot" style="--c:${f.c}"></i>${esc(f.nome)}</span><b>${brl(soma(l,x=>x.v)/(l.length||1))}</b></div>`}).join('')}</div><p class="cap">Venda média desse turno nas últimas 4 semanas.</p>`)};
+
+/* ---------- toques ---------- */
+const A={tab:v=>{tab=v;render();scrollTo(0,0)},fil:v=>{fsel=v;render()},fechar:fecha,novo:fNovo,turno:fTurno,cel,ent:fEnt,fechar1:fFechar,
+  entrada:v=>{if(temCaixa())abre('Entrada',`<form data-f="entrada">${ondeH(v)}${cp('valor','Valor (R$)','',DC+' required placeholder="0,00"')}<p class="lab" style="margin:4px 2px 6px">De onde veio</p>${seg('origem',ORI,'salao')}<p class="lab" style="margin:4px 2px 6px">Como pagou</p>${seg('forma',{dinheiro:'Dinheiro',pix:'Pix',cartao:'Cartão'},'cartao')}${cp('desc','Observação (opcional)','','placeholder="Ex.: mesa 12"')}<button class="cta">Lançar entrada</button></form>`)},
+  saida:v=>{if(temCaixa())abre('Saída',`<form data-f="saida">${ondeH(v)}${cp('valor','Valor (R$)','',DC+' required placeholder="0,00"')}<p class="lab" style="margin:4px 2px 6px">Motivo</p>${seg('cat',Object.fromEntries(SAI.map(x=>[x,x])),'Fornecedor',2)}<p class="lab" style="margin:4px 2px 6px">Pago com</p>${seg('forma',{dinheiro:'Dinheiro do caixa',pix:'Pix',cartao:'Cartão'},'dinheiro')}${cp('desc','Descrição (opcional)')}<button class="cta">Lançar saída</button></form>`)},
+  novaent:v=>{if(temCaixa())abre('Nova entrega',`<form data-f="entrega">${ondeH(v)}${cp('cliente','Cliente','','required')}${cp('end','Endereço','','required')}<div class="two">${cp('valor','Pedido (R$)','',DC+' required placeholder="0,00"')}${cp('taxa','Taxa (R$)','',DC+' placeholder="0,00"')}</div><p class="lab" style="margin:4px 2px 6px">Pagamento</p>${seg('forma',{dinheiro:'Dinheiro',pix:'Pix',cartao:'Cartão',app:'App'},'pix')}<button class="cta">Criar entrega</button></form>`)},
+  abrir:v=>{const f=F(v);abre('Abrir caixa',`<p class="lab" style="margin:-6px 2px 12px">${esc(f.nome)}, ${PER[perAgora()].toLowerCase()} de hoje</p><form data-f="abrir" data-v="${v}">${cp('fundo','Troco inicial na gaveta (R$)',f.fundo.toLocaleString('pt-BR',{minimumFractionDigits:2}),DC+' required')}<button class="cta">Abrir caixa</button></form>`)},
+  sair:v=>{abre('Quem vai levar?',`<form data-f="sair" data-v="${v}">${cp('moto','Motoboy','','required list="mts"')}<datalist id="mts">${motos().map(m=>`<option value="${esc(m)}">`).join('')}</datalist><button class="cta">Saiu para entrega</button></form>`)},
+  entregou:v=>{const [t,e]=achaE(v);e.status='entregue';feito('Entrega concluída');segue(t)},cancEnt:v=>{const [t,e]=achaE(v);e.status='cancelada';feito('Entrega cancelada');segue(t)},
+  conf:(v,n,b)=>{b.dataset.a=n;if(b.classList.contains('x')){b.innerHTML='Apagar?';b.style.cssText='width:auto;padding:0 6px;background:none;color:var(--bad);font-weight:600'}else b.textContent='Toque de novo para confirmar'},
+  apaga:v=>{const [a,b]=v.split('|'),t=T(a);t.lanc=t.lanc.filter(l=>l.id!==b);feito('Lançamento apagado');fTurno(a)},
+  reabrir:v=>{const t=T(v);t.status='aberto';delete t.contado;delete t.dif;delete t.fechado_em;t.obs='';cont=null;feito('Caixa reaberto');fTurno(v)},
+  quem:v=>{S.quem=v;fsel='';tab='hoje';feito();scrollTo(0,0)},zerar:()=>{semear(1);fsel='';cont=null;feito('Demonstração restaurada')}};
+const valor=d=>{const v=num(d.valor);if(!(v>0)){aviso('Confira o valor',1);return 0}return r2(v)};
+const X={
+  abrir(d,v){const f=num(d.fundo);if(f==null)return aviso('Confira o valor',1);const t={id:uid(),filial:v,data:hoje(),per:perAgora(),fundo:r2(f),aberto_em:new Date().toISOString(),status:'aberto',lanc:[],ent:[]};if(acha(v,t.data,t.per))return aviso('Esse caixa já foi aberto',1);S.turnos.push(t);feito('Caixa aberto');fecha()},
+  entrada(d){const v=valor(d);if(!v)return;T(d.t).lanc.unshift({id:uid(),tipo:'entrada',origem:d.origem,forma:d.origem==='app'?'app':d.forma,valor:v,desc:d.desc,em:new Date().toISOString()});feito('Entrada de '+brl(v));fecha()},
+  saida(d){const v=valor(d);if(!v)return;if(d.cat===SANG&&d.forma!=='dinheiro')return aviso('Sangria é sempre em dinheiro',1);const t=T(d.t);if(d.forma==='dinheiro'&&v>conta(t).esp.dinheiro)return aviso('Não há esse dinheiro no caixa',1);t.lanc.unshift({id:uid(),tipo:'saida',cat:d.cat,forma:d.forma,valor:v,desc:d.desc,em:new Date().toISOString()});feito('Saída de '+brl(v));fecha()},
+  entrega(d){const v=valor(d);if(!v)return;T(d.t).ent.push({id:uid(),cliente:d.cliente.trim(),end:d.end.trim(),valor:v,taxa:r2(num(d.taxa)||0),forma:d.forma,moto:'',status:'preparo',em:new Date().toISOString()});tab='ent';feito('Entrega criada');fecha()},
+  sair(d,v){const [t,e]=achaE(v);e.moto=d.moto.trim();e.status='rua';feito('Saiu com '+e.moto);if(cont?.id===t.id&&cont.v&&pend(t).length&&volta?.closest?.('#sheet'))fFechar(t.id);else fecha()},
+  conta(d){const n={};for(const k in FM){n[k]=num(d[k]);if(n[k]==null)return aviso('Preencha todos os totais. Se não teve, coloque 0',1);n[k]=r2(n[k])}cont.v=d;cont.n=n;fConf()},
+  encerra(d){const t=T(cont.id),e=conta(t).esp;Object.assign(t,{status:'fechado',contado:cont.n,dif:r2(soma(Object.keys(FM),k=>cont.n[k]-e[k])),obs:d.obs.trim(),fechado_em:new Date().toISOString()});cont=null;feito('Caixa fechado');fTurno(t.id)},
+  fil(d){for(const f of S.filiais){const v=num(d['t_'+f.id]);if(v==null)return aviso('Confira o troco inicial',1);f.nome=d['n_'+f.id].trim()||f.nome;f.fundo=r2(v)}feito('Filiais salvas')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v||'',b.dataset.n,b)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;X[f.dataset.f](Object.fromEntries(new FormData(f)),f.dataset.v)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecha()});
+semear();salvar();render();
+/* tempo das entregas anda sozinho, sem atrapalhar quem está digitando */
+setInterval(()=>{if(!document.hidden&&!$('#sheet').classList.contains('open')&&tab!=='aj')render()},6e4);
+}
+</script>
+</body>
+</html>
