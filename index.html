@@ -1033,6 +1033,7 @@ async function toqueRapido(id, tipo) {
     extra = ['Mudar', () => receberPagamento(id)];
   }
   DB.eventos.push(ev);
+  if (tipo === 'arte') delete c.producao;
   recalc(id); await salvar(); render(); if (abertoId === id) abrirCliente(id);
   toast(msg, [['Desfazer', async () => {
     DB.eventos = DB.eventos.filter(e => e.id !== ev.id);
@@ -1068,7 +1069,7 @@ function telaCidade() {
   const trocados = cs.filter(c => statusArteMes(c).s === 'on');
   const comExc = cs.filter(c => statusExcMes(c).s === 'on');
 
-    tela.appendChild(kpis([
+    if (!ordem) tela.appendChild(kpis([
     ['Falta receber', aberto.length ? aberto.length + ' · ' + money(aberto.reduce((s, c) => s + c.valor, 0)) : 'tudo pago',
       aberto.length ? 'alert' : 'good'],
     ['A trocar', (cs.length - trocados.length) + '/' + cs.length, cs.length - trocados.length ? 'warn' : 'good'],
@@ -1080,8 +1081,9 @@ function telaCidade() {
   ]));
 
 /* lista */
-  tela.appendChild(bloco('Clientes', cs.length + ' em ' + cidadeNome(aba) +
-    (cort.length ? ' · ' + cort.length + ' cortesias' : '')));
+  tela.appendChild(bloco(ordem ? ROT[ordem] + 's' : 'Clientes',
+    cs.length + ' em ' + cidadeNome(aba) + (cort.length && !ordem ? ' · ' + cort.length + ' cortesias' : ''),
+    ordem ? ['Ver como lista', () => { ordem = null; render(); }] : null));
   const fl = el('div', 'filters');
   const inp = el('input'); inp.type = 'text'; inp.id = 'busca'; inp.placeholder = 'Buscar empresa, responsável ou código'; inp.value = busca;
   inp.oninput = e => {
@@ -1089,25 +1091,37 @@ function telaCidade() {
     const i = $('#busca'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   };
   fl.appendChild(inp);
-  const fa = el('button', 'chip' + (filtro === 'alerta' ? ' on' : ''), 'Só pendentes');
-  fa.onclick = () => { filtro = filtro === 'alerta' ? null : 'alerta'; render(); };
-  fl.appendChild(fa);
-  const nv = el('button', 'chip', '+ Novo cliente'); nv.onclick = () => novoCliente(); fl.appendChild(nv);
+  if (!ordem) {
+    const fa = el('button', 'chip' + (filtro === 'alerta' ? ' on' : ''), 'Só pendentes');
+    fa.onclick = () => { filtro = filtro === 'alerta' ? null : 'alerta'; render(); };
+    fl.appendChild(fa);
+    const nv = el('button', 'chip', '+ Novo cliente'); nv.onclick = () => novoCliente(); fl.appendChild(nv);
+  }
   tela.appendChild(fl);
 
   const ob = el('div', 'ordena');
-  ob.appendChild(el('span', '', 'Ordenar:'));
+  ob.appendChild(el('span', '', 'Quadro de:'));
   [['arte', 'Anúncio'], ['pagamento', 'Pagamento'], ['exclusividade', 'Exclusividade']].forEach(([k, rot]) => {
     const b = el('button', 'ordbt' + (ordem === k ? ' on' : ''), rot);
     b.onclick = () => { ordem = ordem === k ? null : k; render(); };
     ob.appendChild(b);
   });
-  if (ordem) {
-    const z = el('button', 'ordbt limpa', 'A–Z');
-    z.onclick = () => { ordem = null; render(); };
-    ob.appendChild(z);
-  }
   tela.appendChild(ob);
+
+  /* quadro por assunto: as mesmas pessoas, separadas pelo estágio */
+  if (ordem) {
+    let qc = cs.slice();
+    if (busca) { const q = busca.toLowerCase();
+      qc = qc.filter(c => (c.empresa + ' ' + c.responsavel + ' ' + c.cod).toLowerCase().includes(q)); }
+    if (ordem === 'pagamento') qc = qc.filter(c => c.valor && !eCortesia(c));
+    qc.sort((x, y) => (eCortesia(x) - eCortesia(y)) ||
+      (grave(y, ordem) - grave(x, ordem)) || x.empresa.localeCompare(y.empresa, 'pt-BR'));
+    tela.appendChild(montaQuadro(qc, ordem));
+    const dica = el('div', 'legend');
+    dica.appendChild(el('span', '', '◂ ▸ movem de coluna · toque no card abre o cliente'));
+    tela.appendChild(dica);
+    return;
+  }
 
   const rh = el('div', 'rowhead');
   ['', 'Empresa', 'Responsável', 'Valor', 'Vencto', 'Anún · Excl · Pag · Insta']
@@ -1192,6 +1206,181 @@ function telaCidade() {
   tela.appendChild(lg);
 
   }
+
+/* =================== quadro por assunto =================== */
+const MOTIVOS = { fazendo: 'fazendo a arte', material: 'esperando material do cliente' };
+
+/* em que coluna o cliente está, dentro do assunto escolhido */
+function colunaDe(c, tipo) {
+  if (tipo === 'arte') {
+    if (c.producao) return 'andamento';
+    return statusArteMes(c).s === 'on' ? 'feito' : 'pendente';
+  }
+  if (tipo === 'exclusividade') return statusExcMes(c).s === 'on' ? 'feito' : 'pendente';
+  if (dispensado(c)) return 'acordo';
+  return pagoNoMes(c) ? 'feito' : 'pendente';
+}
+
+const COLUNAS = {
+  arte: [['pendente', 'Pendentes', 'warn'], ['andamento', 'Em andamento', 'mid'], ['feito', 'Concluídos', 'ok']],
+  exclusividade: [['pendente', 'Pendentes', 'warn'], ['feito', 'Realizadas', 'ok']],
+  pagamento: [['pendente', 'Pendente', 'warn'], ['acordo', 'Em acordo', 'mid'], ['feito', 'Recebido', 'ok']]
+};
+
+/* o que o card mostra depende do assunto do quadro */
+function detalheCard(c, tipo, col) {
+  if (tipo === 'arte') {
+    if (c.producao) return MOTIVOS[c.producao.motivo] + ' desde ' + br(c.producao.desde);
+    const a = arteAtual(c);
+    if (!a) return 'nunca registrado';
+    const d = desde(a.data);
+    return 'no ar há ' + d + (d === 1 ? ' dia' : ' dias') + (a.autor === 'designer' ? ' · designer' : '');
+  }
+  if (tipo === 'exclusividade') {
+    const e = excs(c)[0];
+    return e ? 'última em ' + br(e.data) + (e.hora ? ' às ' + e.hora : '') : 'nunca teve';
+  }
+  if (eCortesia(c) || !c.valor) return 'cortesia';
+  const dp = dispensado(c);
+  if (dp) return 'acordo' + (dp.nota ? ': ' + dp.nota : '');
+  const ab = refsEmAberto(c);
+  if (col === 'feito') {                       /* na coluna Recebido, mostra o que entrou */
+    const p = DB.eventos.filter(e => e.cli === c.id && e.tipo === 'pagamento' &&
+      (e.ref || e.data.slice(0, 7)) === mesRef).sort((a, b) => b.data.localeCompare(a.data))[0];
+    const base = p ? money(p.valor || 0) + ' em ' + br(p.data) : money(c.valor) + ' pago';
+    return base + (ab.length ? ' · ainda ' + ab.length + ' em aberto' : '');
+  }
+  if (!ab.length) return money(c.valor) + ' · em dia';
+  return money(c.valor * ab.length) + ' · ' + ab.length + (ab.length === 1 ? ' mês: ' : ' meses: ') +
+    ab.slice(0, 3).map(mesNome).join(', ') + (ab.length > 3 ? '…' : '');
+}
+
+/* mover entre colunas: o que cada passo registra de verdade */
+async function mover(id, tipo, destino) {
+  const c = DB.clientes.find(x => x.id === id);
+  if (!c) return;
+  if (tipo === 'arte') {
+    if (destino === 'andamento') {
+      modal('Em andamento · ' + c.empresa, [{
+        id: 'motivo', tipo: 'select', rot: 'O que está travando', valor: 'fazendo',
+        opcoes: [['fazendo', 'Estou fazendo a arte'], ['material', 'Esperando material do cliente']]
+      }], async v => {
+        c.producao = { motivo: v.motivo, desde: hojeIso };
+        await salvar(); render();
+        toast(c.empresa + ' · ' + MOTIVOS[v.motivo], [['Desfazer', async () => {
+          delete c.producao; await salvar(); render();
+        }]]);
+      }, 'Marcar');
+      return;
+    }
+    if (destino === 'pendente') {
+      const tinha = !!c.producao;
+      delete c.producao;
+      if (!tinha) {                      /* veio de Concluídos: desfaz a troca do mês */
+        const ev = DB.eventos.filter(e => e.cli === id && e.tipo === 'arte' && e.data.slice(0, 7) === mesRef)
+          .sort((a, b) => b.data.localeCompare(a.data))[0];
+        if (ev) DB.eventos = DB.eventos.filter(e => e.id !== ev.id);
+      }
+      recalc(id); await salvar(); render();
+      toast(c.empresa + ' voltou para pendentes');
+      return;
+    }
+    delete c.producao;                /* concluído: registra a troca */
+    await toqueRapido(id, 'arte');
+    return;
+  }
+  if (tipo === 'pagamento' && destino === 'acordo') {
+    const ab = refsEmAberto(c);
+    modal('Em acordo · ' + c.empresa, [
+      { id: 'alvo', tipo: 'select', rot: 'Qual mês', valor: mesRef,
+        opcoes: [mesRef].concat(ab.filter(r => r !== mesRef)).map(r =>
+          [r, mesNome(r) + (r === mesRef ? ' (o mês na tela)' : '')])
+          .concat(ab.length > 1 ? [['todos', 'Todos os ' + ab.length + ' meses em aberto']] : []) },
+      { id: 'motivo', tipo: 'select', rot: 'Motivo', valor: 'Acordo com o cliente', opcoes: [
+        ['Acordo com o cliente', 'Acordo com o cliente'], ['Permuta', 'Permuta'],
+        ['Cortesia pontual', 'Cortesia pontual'], ['Erro de lançamento', 'Erro de lançamento'],
+        ['Dívida considerada perdida', 'Dívida considerada perdida'], ['Mês sem anúncio no ar', 'Mês sem anúncio no ar'] ] },
+      { id: 'nota', rot: 'Detalhe (opcional)', valor: '' }
+    ], async v => {
+      const texto = v.motivo + (v.nota.trim() ? ' — ' + v.nota.trim() : '');
+      const refs = v.alvo === 'todos' ? (ab.length ? ab : [mesRef]) : [v.alvo];
+      refs.forEach(r => DB.eventos.push({ id: uid(), cli: c.id, tipo: 'ajuste', data: hojeIso, ref: r, nota: texto }));
+      recalc(c.id); await salvar(); render();
+      toast(c.empresa + ' · ' + refs.length + (refs.length === 1 ? ' mês em acordo' : ' meses em acordo'));
+    }, 'Confirmar');
+    return;
+  }
+  if (tipo === 'pagamento' && destino === 'pendente') {
+    const dp = dispensado(c);
+    if (dp) { DB.eventos = DB.eventos.filter(e => e.id !== dp.id); await salvar(); render();
+      toast('Acordo de ' + c.empresa + ' desfeito'); return; }
+  }
+  await toqueRapido(id, tipo);        /* feito ⇄ pendente já é o toque */
+}
+
+/* o que merece a tarja vermelha — se tudo é urgente, nada é */
+function grave(c, tipo) {
+  if (tipo === 'arte') {
+    if (c.producao) return desde(c.producao.desde) > 10;
+    const a = arteAtual(c);
+    return !a ? true : desde(a.data) > 60;
+  }
+  if (tipo === 'exclusividade') return !excs(c).length;
+  if (!c.valor || dispensado(c)) return false;
+  return refsEmAberto(c).length >= 2;
+}
+
+function cardQuadro(c, tipo, col, iCol, nCols) {
+  const k = el('div', 'kcard' + (eCortesia(c) ? ' cort' : ''));
+  k.tabIndex = 0; k.setAttribute('role', 'button');
+  if (col !== 'feito' && !eCortesia(c) && grave(c, tipo)) k.classList.add('urg');
+  const t = el('div', 'ktopo');
+  t.appendChild(el('b', '', c.empresa));
+  k.appendChild(t);
+  k.appendChild(el('small', '', detalheCard(c, tipo, col)));
+
+  const pe = el('div', 'kpe');
+  const mover1 = (destino, rot, titulo) => {
+    const b = el('button', 'kmv', rot); b.title = titulo;
+    b.onclick = e => { e.stopPropagation(); mover(c.id, tipo, destino); };
+    pe.appendChild(b);
+  };
+  const cols = COLUNAS[tipo];
+  if (iCol > 0) mover1(cols[iCol - 1][0], '◂', 'Voltar para ' + cols[iCol - 1][1]);
+  if (iCol < nCols - 1) mover1(cols[iCol + 1][0], '▸', 'Mover para ' + cols[iCol + 1][1]);
+  const z = el('button', 'kzap', '✆'); z.title = 'Mandar mensagem';
+  z.onclick = e => {
+    e.stopPropagation();
+    if (tipo === 'arte') abrirConvite(c.id);
+    else if (tipo === 'exclusividade') abrirExclusividade(c.id);
+    else if (c.valor && !eCortesia(c)) abrirCobranca(c.id);
+    else abrirConvite(c.id);
+  };
+  pe.appendChild(z);
+  k.appendChild(pe);
+  k.onclick = () => abrirCliente(c.id);
+  k.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); abrirCliente(c.id); } };
+  return k;
+}
+
+function montaQuadro(clientes, tipo) {
+  const cols = COLUNAS[tipo];
+  const q = el('div', 'quadro q' + cols.length);
+  cols.forEach(([chave, rot, cor], i) => {
+    const dentro = clientes.filter(c => colunaDe(c, tipo) === chave);
+    const sec = el('section', 'qcol ' + cor);
+    const h = el('header', '');
+    h.appendChild(el('span', '', rot));
+    h.appendChild(el('em', '', String(dentro.length)));
+    sec.appendChild(h);
+    const cx = el('div', 'qcards');
+    if (!dentro.length) cx.appendChild(el('div', 'qvazio', '—'));
+    dentro.forEach(c => cx.appendChild(cardQuadro(c, tipo, chave, i, cols.length)));
+    sec.appendChild(cx);
+    q.appendChild(sec);
+  });
+  return q;
+}
 
 /* ---------- aba Mês: dinheiro e histórico, fora da tela de trabalho ---------- */
 let verProd = false, verEncM = false, verExcM = false;
